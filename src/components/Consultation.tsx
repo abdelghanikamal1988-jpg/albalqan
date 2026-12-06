@@ -339,7 +339,7 @@ export default function Consultation({
         </p>
 
         {submitted ? (
-          <div className="mx-auto mt-24 max-w-3xl border-t border-black/10 pt-16 text-center">
+          <div className="mx-auto mt-24 max-w-4xl border-t border-black/10 pt-16 text-center">
             <p className="font-display text-3xl tracking-tight text-ink">
               {t.successTitle}
             </p>
@@ -362,7 +362,7 @@ export default function Consultation({
               method="POST"
               action={FORMS_ENDPOINT}
               onSubmit={onSubmit}
-              className="mx-auto mt-10 grid max-w-3xl gap-x-12 gap-y-9 sm:grid-cols-2"
+              className="mx-auto mt-10 grid max-w-4xl gap-x-12 gap-y-9 sm:grid-cols-2"
             >
               <input type="hidden" name="form-name" value="consultation" />
               <p className="hidden">
