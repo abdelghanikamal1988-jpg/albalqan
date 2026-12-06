@@ -10,6 +10,8 @@ import { useLang } from "@/components/I18nProvider";
 
 const STAGES = heroSlides.en.length;
 const FRAME_COUNT = 240;
+const LOAD_CONCURRENCY = 6;
+const DECODE_AHEAD = 5;
 
 function pad(n: number) {
   return String(n + 1).padStart(2, "0");
@@ -31,6 +33,10 @@ export default function Hero() {
   const ref = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgsRef = useRef<HTMLImageElement[]>([]);
+  const startedRef = useRef<boolean[]>([]);
+  const activeRef = useRef(0);
+  const centerRef = useRef(0);
+  const visibleRef = useRef(true);
   const wantIdx = useRef(0);
   const rafRef = useRef(0);
   const barRef = useRef<HTMLDivElement>(null);
@@ -77,31 +83,89 @@ export default function Hero() {
     ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
   };
 
+  // Load frames nearest-first with bounded concurrency: the full sequence is
+  // 27 MB, so firing all 240 requests at once starves the rest of the page.
+  // Priority follows the scrub playhead, and loading pauses off-screen.
+  const pump = () => {
+    if (!visibleRef.current) return;
+    const imgs = imgsRef.current;
+    const started = startedRef.current;
+    if (imgs.length === 0 || started.length !== imgs.length) return;
+    while (activeRef.current < LOAD_CONCURRENCY) {
+      const center = centerRef.current;
+      let best = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < started.length; i++) {
+        if (started[i]) continue;
+        const d = Math.abs(i - center);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      if (best === -1) return;
+      started[best] = true;
+      activeRef.current++;
+      const img = imgs[best];
+      const finish = () => {
+        img.onload = null;
+        img.onerror = null;
+        activeRef.current = Math.max(0, activeRef.current - 1);
+        if (best === wantIdx.current) {
+          img.decode().then(scheduleDraw).catch(scheduleDraw);
+        }
+        pump();
+      };
+      img.onload = finish;
+      img.onerror = finish;
+      (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority =
+        bestD <= DECODE_AHEAD ? "high" : "low";
+      img.src = frameSrc(best);
+    }
+  };
+
   // entrance
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 150);
     return () => clearTimeout(t);
   }, []);
 
-  // preload frame sequence; redraw instantly when the wanted frame arrives
+  // load frame sequence on demand; redraw instantly when the wanted frame arrives
   useEffect(() => {
     const imgs: HTMLImageElement[] = [];
     for (let i = 0; i < FRAME_COUNT; i++) {
-      const img = new window.Image();
-      img.decoding = "async";
-      img.onload = () => {
-        if (i === wantIdx.current) scheduleDraw();
-      };
-      img.src = frameSrc(i);
-      imgs.push(img);
+      imgs.push(new window.Image());
     }
     imgsRef.current = imgs;
+    startedRef.current = new Array(FRAME_COUNT).fill(false);
+    activeRef.current = 0;
+    centerRef.current = 0;
+    pump();
     return () => {
       imgs.forEach((im) => {
         im.onload = null;
+        im.onerror = null;
       });
       imgsRef.current = [];
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // pause frame loading + scrub work while the hero is off-screen so the rest
+  // of the page scrolls without competing with the 240-frame sequence
+  useEffect(() => {
+    const sec = ref.current;
+    if (!sec || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        visibleRef.current = visible;
+        if (visible) pump();
+      },
+      { rootMargin: "25% 0px" },
+    );
+    io.observe(sec);
+    return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -132,7 +196,7 @@ export default function Hero() {
     let tick = 0;
     const loop = () => {
       const sec = ref.current;
-      if (sec) {
+      if (sec && visibleRef.current) {
         const rect = sec.getBoundingClientRect();
         const scrub = scrubDist(window.innerHeight);
         const p = Math.min(Math.max(-rect.top / scrub, 0), 1);
@@ -142,16 +206,29 @@ export default function Hero() {
         );
         if (idx !== wantIdx.current) {
           wantIdx.current = idx;
-          draw();
+          centerRef.current = idx;
+          // decode off the critical path so scrolling never blocks on JPEG decode
+          const target = imgsRef.current[idx];
+          if (target && target.complete && target.naturalWidth > 0) {
+            target
+              .decode()
+              .catch(() => undefined)
+              .then(() => {
+                if (wantIdx.current === idx) draw();
+              });
+          } else {
+            draw();
+          }
           const imgs = imgsRef.current;
           for (
             let j = idx + 1;
-            j <= Math.min(idx + 5, imgs.length - 1);
+            j <= Math.min(idx + DECODE_AHEAD, imgs.length - 1);
             j++
           ) {
             const im = imgs[j];
-            if (im && !im.complete) void im.decode().catch(() => {});
+            if (im && im.src) void im.decode().catch(() => {});
           }
+          pump();
         }
         const stage = Math.min(STAGES - 1, Math.floor(p * STAGES));
         setIndex((prev) => (prev === stage ? prev : stage));
