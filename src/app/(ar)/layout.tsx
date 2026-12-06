@@ -39,7 +39,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": ["TravelAgency", "LocalBusiness"],
   name: "AL BALQAN — خدمات السياحة والتأشيرات",
-  alternateName: "ال بلقان",
+  alternateName: "AL BALQAN",
   url: "https://albalqan.com/ar",
   logo: "https://albalqan.com/assets/logo-header.svg",
   image: "https://albalqan.com/assets/hero-sasun.png",
