@@ -571,3 +571,15 @@ body {
 [dir="rtl"] .arrow-link .al-ico {
   transform: translateX(6px);
 }
+
+/* Arabic is a cursive script: letter-spacing pulls the joined letters apart,
+   so tracking utilities are neutralized on Arabic pages */
+[dir="rtl"] * {
+  letter-spacing: normal;
+}
+
+/* LTR-bound fields (email/phone) keep their content direction but align to
+   the RTL reading edge so they sit under their right-aligned labels */
+[dir="rtl"] input[dir="ltr"] {
+  text-align: right;
+}

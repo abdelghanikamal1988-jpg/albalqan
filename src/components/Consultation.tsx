@@ -394,7 +394,6 @@ export default function Consultation({
                     name="email"
                     type="email"
                     dir="ltr"
-                    style={{ textAlign: "right" }}
                     placeholder={t.emailPh}
                     onChange={() => clearError("email")}
                     className={fieldCls("email")}
@@ -410,7 +409,6 @@ export default function Consultation({
                     id="phone"
                     name="phone"
                     dir="ltr"
-                    style={{ textAlign: "right" }}
                     placeholder="+971 50 000 0000"
                     onChange={() => clearError("phone")}
                     className={fieldCls("phone")}
