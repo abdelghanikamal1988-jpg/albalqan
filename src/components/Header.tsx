@@ -57,12 +57,24 @@ export default function Header() {
   }, [open]);
 
   useEffect(() => {
+    // hero height only changes on resize/route change — cache it instead of
+    // reading offsetHeight (a layout read) on every scroll event
+    let heroEl: HTMLElement | null = null;
+    let heroH = 0;
+    const measureHero = () => {
+      const hero = document.getElementById("top");
+      heroEl = hero;
+      heroH = hero ? hero.offsetHeight : 0;
+    };
+    measureHero();
+    window.addEventListener("resize", measureHero);
+
     const onScroll = () => {
       const y = window.scrollY;
       const hero = document.getElementById("top");
+      if (hero !== heroEl) measureHero();
       let zone = -1;
-      if (hero) {
-        const heroH = hero.offsetHeight;
+      if (heroH > 0) {
         const vh = window.innerHeight;
         zone = heroH > vh ? heroH - vh - 64 : heroH - 96;
       }
@@ -80,6 +92,7 @@ export default function Header() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      window.removeEventListener("resize", measureHero);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };

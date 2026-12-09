@@ -11,7 +11,24 @@ import { useLang } from "@/components/I18nProvider";
 const STAGES = heroSlides.en.length;
 const FRAME_COUNT = 240;
 const LOAD_CONCURRENCY = 6;
-const DECODE_AHEAD = 5;
+// frames decoded around the scrub playhead; decoding runs off the main
+// thread (createImageBitmap), so a small window keeps memory bounded
+const DECODE_AHEAD = 2;
+const FETCH_AHEAD = 5;
+// decoded frames cost 5–15 MB each once rasterized: keep a tight LRU,
+// smaller on touch devices
+const BITMAP_LIMIT =
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches
+    ? 3
+    : 6;
+
+type FrameSrc = ImageBitmap | HTMLImageElement;
+
+function releaseSrc(v: FrameSrc) {
+  if ("close" in v) v.close();
+}
 
 function pad(n: number) {
   return String(n + 1).padStart(2, "0");
@@ -32,7 +49,7 @@ export default function Hero() {
   const [index, setIndex] = useState(0);
   const ref = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imgsRef = useRef<HTMLImageElement[]>([]);
+  const blobsRef = useRef<(Blob | null)[]>([]);
   const startedRef = useRef<boolean[]>([]);
   const activeRef = useRef(0);
   const centerRef = useRef(0);
@@ -41,6 +58,9 @@ export default function Hero() {
   const rafRef = useRef(0);
   const barRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
+  const bmpRef = useRef<Map<number, FrameSrc>>(new Map());
+  const inflightRef = useRef<Set<number>>(new Set());
+  const secTopRef = useRef(0);
 
   const slide = slides[index];
 
@@ -57,40 +77,104 @@ export default function Hero() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const imgs = imgsRef.current;
-    if (imgs.length === 0) return;
+    const cache = bmpRef.current;
+    if (cache.size === 0) return;
 
+    // nearest already-decoded frame to the playhead. Never draw an
+    // undecoded JPEG here: that forced a synchronous main-thread decode
+    // (100ms+) inside the frame and was the source of the scroll jank.
     const target = wantIdx.current;
-    const usable = (j: number) =>
-      j >= 0 && j < imgs.length && imgs[j].complete && imgs[j].naturalWidth > 0;
-    let img: HTMLImageElement | null = usable(target) ? imgs[target] : null;
-    if (!img) {
-      for (let d = 1; d < imgs.length && !img; d++) {
-        if (usable(target - d)) img = imgs[target - d];
-        else if (usable(target + d)) img = imgs[target + d];
+    let bestIdx = -1;
+    let bestD = Infinity;
+    for (const k of cache.keys()) {
+      const d = Math.abs(k - target);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = k;
       }
+      if (d === 0) break;
     }
-    if (!img) return;
+    if (bestIdx < 0) return;
+    const src = cache.get(bestIdx);
+    if (!src) return;
+    if ("closed" in src && src.closed) return;
 
     const cw = canvas.width;
     const ch = canvas.height;
     if (cw === 0 || ch === 0) return;
-    const vw = img.naturalWidth || 1280;
-    const vh = img.naturalHeight || 720;
+    const vw = ("naturalWidth" in src ? src.naturalWidth : src.width) || 1280;
+    const vh = ("naturalWidth" in src ? src.naturalHeight : src.height) || 720;
     const scale = Math.max(cw / vw, ch / vh);
     const dw = vw * scale;
     const dh = vh * scale;
-    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    ctx.drawImage(src, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  };
+
+  // Decode a frame off the main thread. createImageBitmap from a *blob*
+  // runs the JPEG decode on a worker; from an <img> element it decodes
+  // synchronously on the main thread (~90 ms per frame, measured), which
+  // is exactly the jank we are removing. Results live in a small LRU.
+  const decodeFrame = (i: number) => {
+    const cache = bmpRef.current;
+    if (cache.has(i)) {
+      if (wantIdx.current === i) draw();
+      return;
+    }
+    if (inflightRef.current.has(i)) return;
+    const blob = blobsRef.current[i];
+    if (!blob) return;
+
+    inflightRef.current.add(i);
+    const done = (src: FrameSrc) => {
+      // false → this decode outlived a cleanup; don't leak the bitmap
+      if (!inflightRef.current.delete(i)) {
+        releaseSrc(src);
+        return;
+      }
+      const prev = cache.get(i);
+      if (prev && prev !== src) releaseSrc(prev);
+      cache.set(i, src);
+      while (cache.size > BITMAP_LIMIT) {
+        const oldest = cache.keys().next().value;
+        if (oldest === undefined || oldest === i) break;
+        const evicted = cache.get(oldest);
+        if (evicted) releaseSrc(evicted);
+        cache.delete(oldest);
+      }
+      if (wantIdx.current === i) draw();
+    };
+    const fail = () => {
+      inflightRef.current.delete(i);
+    };
+
+    if (typeof createImageBitmap === "function") {
+      createImageBitmap(blob).then(done).catch(fail);
+      return;
+    }
+    // very old browsers: decode through an element (main thread, best effort)
+    const url = URL.createObjectURL(blob);
+    const im = new window.Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      done(im);
+    };
+    im.onerror = () => {
+      URL.revokeObjectURL(url);
+      fail();
+    };
+    im.src = url;
   };
 
   // Load frames nearest-first with bounded concurrency: the full sequence is
   // 27 MB, so firing all 240 requests at once starves the rest of the page.
   // Priority follows the scrub playhead, and loading pauses off-screen.
+  // Frames are fetched as blobs — the blob is what lets createImageBitmap
+  // decode off the main thread later.
   const pump = () => {
     if (!visibleRef.current) return;
-    const imgs = imgsRef.current;
+    const blobs = blobsRef.current;
     const started = startedRef.current;
-    if (imgs.length === 0 || started.length !== imgs.length) return;
+    if (blobs.length === 0 || started.length !== blobs.length) return;
     while (activeRef.current < LOAD_CONCURRENCY) {
       const center = centerRef.current;
       let best = -1;
@@ -106,21 +190,23 @@ export default function Hero() {
       if (best === -1) return;
       started[best] = true;
       activeRef.current++;
-      const img = imgs[best];
-      const finish = () => {
-        img.onload = null;
-        img.onerror = null;
-        activeRef.current = Math.max(0, activeRef.current - 1);
-        if (best === wantIdx.current) {
-          img.decode().then(scheduleDraw).catch(scheduleDraw);
-        }
-        pump();
-      };
-      img.onload = finish;
-      img.onerror = finish;
-      (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority =
-        bestD <= DECODE_AHEAD ? "high" : "low";
-      img.src = frameSrc(best);
+      const priority = bestD <= FETCH_AHEAD ? "high" : "low";
+      const opts: RequestInit & { priority?: "high" | "low" } = { priority };
+      fetch(frameSrc(best), opts)
+        .then((res) =>
+          res.ok ? res.blob() : Promise.reject(new Error(String(res.status))),
+        )
+        .then((blob) => {
+          blobs[best] = blob;
+          if (Math.abs(best - wantIdx.current) <= DECODE_AHEAD) {
+            decodeFrame(best);
+          }
+        })
+        .catch(() => undefined)
+        .then(() => {
+          activeRef.current = Math.max(0, activeRef.current - 1);
+          pump();
+        });
     }
   };
 
@@ -130,23 +216,20 @@ export default function Hero() {
     return () => clearTimeout(t);
   }, []);
 
-  // load frame sequence on demand; redraw instantly when the wanted frame arrives
+  // fetch the frame sequence on demand; redraw instantly when the wanted
+  // frame finishes decoding
   useEffect(() => {
-    const imgs: HTMLImageElement[] = [];
-    for (let i = 0; i < FRAME_COUNT; i++) {
-      imgs.push(new window.Image());
-    }
-    imgsRef.current = imgs;
+    const blobs: (Blob | null)[] = new Array(FRAME_COUNT).fill(null);
+    blobsRef.current = blobs;
     startedRef.current = new Array(FRAME_COUNT).fill(false);
     activeRef.current = 0;
     centerRef.current = 0;
     pump();
     return () => {
-      imgs.forEach((im) => {
-        im.onload = null;
-        im.onerror = null;
-      });
-      imgsRef.current = [];
+      for (const v of bmpRef.current.values()) releaseSrc(v);
+      bmpRef.current.clear();
+      inflightRef.current.clear();
+      blobsRef.current = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -169,21 +252,52 @@ export default function Hero() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // canvas backing store follows viewport size / dpr
+  // canvas backing store follows viewport size / dpr. Capped at 1.5 so the
+  // canvas never rasterizes more pixels than the source frames provide
+  // (dpr 2 asked for a 2880×1800 upscale of 2560×1440 frames).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const w = Math.max(1, Math.round(rect.width * dpr));
+      const h = Math.max(1, Math.round(rect.height * dpr));
+      const widthChanged = canvas.width !== w;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (widthChanged) {
+        // cached frames were rasterized for the old width — re-decode
+        for (const v of bmpRef.current.values()) releaseSrc(v);
+        bmpRef.current.clear();
+        decodeFrame(wantIdx.current);
+      }
       scheduleDraw();
     };
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // cache the section's document offset: the scrub loop then reads only
+  // scrollY per frame instead of getBoundingClientRect, which forced a
+  // synchronous layout of the whole page on every frame
+  useEffect(() => {
+    const measure = () => {
+      const sec = ref.current;
+      if (sec) {
+        secTopRef.current = sec.getBoundingClientRect().top + window.scrollY;
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(measure).catch(() => undefined);
+    }
+    return () => window.removeEventListener("resize", measure);
   }, []);
 
   // rAF-driven scrub: scroll events coalesce during programmatic/Lenis
@@ -197,9 +311,9 @@ export default function Hero() {
     const loop = () => {
       const sec = ref.current;
       if (sec && visibleRef.current) {
-        const rect = sec.getBoundingClientRect();
         const scrub = scrubDist(window.innerHeight);
-        const p = Math.min(Math.max(-rect.top / scrub, 0), 1);
+        const top = secTopRef.current - window.scrollY;
+        const p = Math.min(Math.max(-top / scrub, 0), 1);
         const idx = Math.min(
           FRAME_COUNT - 1,
           Math.max(0, Math.round(p * (FRAME_COUNT - 1))),
@@ -207,33 +321,31 @@ export default function Hero() {
         if (idx !== wantIdx.current) {
           wantIdx.current = idx;
           centerRef.current = idx;
-          // decode off the critical path so scrolling never blocks on JPEG decode
-          const target = imgsRef.current[idx];
-          if (target && target.complete && target.naturalWidth > 0) {
-            target
-              .decode()
-              .catch(() => undefined)
-              .then(() => {
-                if (wantIdx.current === idx) draw();
-              });
-          } else {
-            draw();
-          }
-          const imgs = imgsRef.current;
+          // decode the playhead frame plus a small window around it (off the
+          // main thread); until it lands the previous frame stays visible
+          decodeFrame(idx);
           for (
             let j = idx + 1;
-            j <= Math.min(idx + DECODE_AHEAD, imgs.length - 1);
+            j <= Math.min(idx + DECODE_AHEAD, FRAME_COUNT - 1);
             j++
           ) {
-            const im = imgs[j];
-            if (im && im.src) void im.decode().catch(() => {});
+            decodeFrame(j);
+          }
+          for (
+            let j = idx - 1;
+            j >= Math.max(idx - DECODE_AHEAD, 0);
+            j--
+          ) {
+            decodeFrame(j);
           }
           pump();
         }
         const stage = Math.min(STAGES - 1, Math.floor(p * STAGES));
         setIndex((prev) => (prev === stage ? prev : stage));
+        // transform instead of width: width invalidated layout every frame,
+        // which made the next geometry read force a full-page reflow
         const bar = barRef.current;
-        if (bar) bar.style.width = (p * 100).toFixed(2) + "%";
+        if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
         const cue = cueRef.current;
         if (cue) cue.style.opacity = p > 0.06 ? "0" : "1";
       }
@@ -420,7 +532,11 @@ export default function Hero() {
 
           {/* scroll progress line */}
           <div className="h-[2px] w-full bg-white/15">
-            <div ref={barRef} className="h-full w-0 bg-white" />
+            <div
+              ref={barRef}
+              className="hero-bar h-full w-full bg-white"
+              style={{ transform: "scaleX(0)" }}
+            />
           </div>
         </div>
       </div>

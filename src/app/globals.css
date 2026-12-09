@@ -353,6 +353,15 @@ body {
   animation: scroll-dot 1.8s ease-in-out infinite;
 }
 
+/* hero scrub progress bar: scaled via transform (no layout invalidation) */
+.hero-bar {
+  transform-origin: left;
+}
+
+[dir="rtl"] .hero-bar {
+  transform-origin: right;
+}
+
 .step-cell:hover .step-number {
   color: rgba(255, 255, 255, 0.35);
   transform: translateY(-4px);
