@@ -15,6 +15,12 @@ const LOAD_CONCURRENCY = 6;
 // thread (createImageBitmap), so a small window keeps memory bounded
 const DECODE_AHEAD = 2;
 const FETCH_AHEAD = 5;
+// bounded decode queue: at most this many createImageBitmap calls run at
+// once (unbounded decode saturated the CPU and starved the main thread)
+const DECODE_CONCURRENCY = 3;
+// a queued/in-flight frame farther than this from the playhead is stale:
+// the scrub already passed it, so decoding it would only evict useful frames
+const DECODE_STALE = 10;
 // decoded frames cost 5–15 MB each once rasterized: keep a tight LRU,
 // smaller on touch devices
 const BITMAP_LIMIT =
@@ -26,8 +32,38 @@ const BITMAP_LIMIT =
 
 type FrameSrc = ImageBitmap | HTMLImageElement;
 
+// Closing an ImageBitmap tears down its GPU backing on the main thread
+// (~5–15 ms each, measured 277 ms total during a 10 s scroll). During a
+// scrub we evict constantly, so close() is deferred to idle time and
+// flushed in one batch instead of spiking the frame the scroll is using.
+let closeQueue: ImageBitmap[] = [];
+let closeScheduled = false;
+const CLOSE_FLUSH_AT = 12;
+
+function flushCloseQueue() {
+  closeScheduled = false;
+  const q = closeQueue;
+  closeQueue = [];
+  for (const b of q) b.close();
+}
+
+function scheduleCloseFlush() {
+  if (closeScheduled) return;
+  closeScheduled = true;
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(() => flushCloseQueue(), { timeout: 1500 });
+  } else {
+    setTimeout(flushCloseQueue, 400);
+  }
+}
+
 function releaseSrc(v: FrameSrc) {
-  if ("close" in v) v.close();
+  if ("close" in v) {
+    closeQueue.push(v);
+    // never let deferred teardown pile up past the LRU size
+    if (closeQueue.length >= CLOSE_FLUSH_AT) flushCloseQueue();
+    else scheduleCloseFlush();
+  }
 }
 
 function pad(n: number) {
@@ -60,6 +96,8 @@ export default function Hero() {
   const cueRef = useRef<HTMLDivElement>(null);
   const bmpRef = useRef<Map<number, FrameSrc>>(new Map());
   const inflightRef = useRef<Set<number>>(new Set());
+  const pendingRef = useRef<Set<number>>(new Set());
+  const activeDecRef = useRef(0);
   const secTopRef = useRef(0);
 
   const slide = slides[index];
@@ -114,55 +152,98 @@ export default function Hero() {
   // runs the JPEG decode on a worker; from an <img> element it decodes
   // synchronously on the main thread (~90 ms per frame, measured), which
   // is exactly the jank we are removing. Results live in a small LRU.
+  //
+  // Requests go through a small priority queue instead of firing
+  // immediately: the playhead frame wins, frames the scrub already passed
+  // are dropped, and at most DECODE_CONCURRENCY decodes run at once so the
+  // decode workers never starve the main thread.
   const decodeFrame = (i: number) => {
     const cache = bmpRef.current;
-    if (cache.has(i)) {
-      if (wantIdx.current === i) draw();
-      return;
-    }
-    if (inflightRef.current.has(i)) return;
-    const blob = blobsRef.current[i];
-    if (!blob) return;
+    if (cache.has(i) || inflightRef.current.has(i)) return;
+    if (!blobsRef.current[i]) return;
+    pendingRef.current.add(i);
+    drainDecode();
+  };
 
-    inflightRef.current.add(i);
-    const done = (src: FrameSrc) => {
-      // false → this decode outlived a cleanup; don't leak the bitmap
-      if (!inflightRef.current.delete(i)) {
-        releaseSrc(src);
-        return;
+  const drainDecode = () => {
+    while (activeDecRef.current < DECODE_CONCURRENCY && pendingRef.current.size) {
+      // closest pending frame to the playhead wins
+      const target = wantIdx.current;
+      let best = -1;
+      let bestD = Infinity;
+      for (const i of pendingRef.current) {
+        const d = Math.abs(i - target);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
       }
-      const prev = cache.get(i);
-      if (prev && prev !== src) releaseSrc(prev);
-      cache.set(i, src);
-      while (cache.size > BITMAP_LIMIT) {
-        const oldest = cache.keys().next().value;
-        if (oldest === undefined || oldest === i) break;
-        const evicted = cache.get(oldest);
-        if (evicted) releaseSrc(evicted);
-        cache.delete(oldest);
-      }
-      if (wantIdx.current === i) draw();
-    };
-    const fail = () => {
-      inflightRef.current.delete(i);
-    };
+      if (best === -1) break;
+      pendingRef.current.delete(best);
+      // stale request: the scrub moved on — skip the decode entirely
+      if (bestD > DECODE_STALE) continue;
+      const blob = blobsRef.current[best];
+      if (!blob) continue;
 
-    if (typeof createImageBitmap === "function") {
-      createImageBitmap(blob).then(done).catch(fail);
-      return;
+      inflightRef.current.add(best);
+      activeDecRef.current++;
+      const done = (src: FrameSrc) => {
+        activeDecRef.current = Math.max(0, activeDecRef.current - 1);
+        // false → this decode outlived a cleanup; don't leak the bitmap
+        if (!inflightRef.current.delete(best)) {
+          releaseSrc(src);
+          drainDecode();
+          return;
+        }
+        const idx = best;
+        const cacheNow = bmpRef.current;
+        const prev = cacheNow.get(idx);
+        if (prev && prev !== src) releaseSrc(prev);
+        cacheNow.set(idx, src);
+        while (cacheNow.size > BITMAP_LIMIT) {
+          const oldest = cacheNow.keys().next().value;
+          if (oldest === undefined || oldest === idx) break;
+          // never evict the frame the playhead is currently showing —
+          // rotate it to the end of the LRU instead so something else goes
+          if (oldest === wantIdx.current) {
+            const shown = cacheNow.get(oldest);
+            cacheNow.delete(oldest);
+            if (shown) cacheNow.set(oldest, shown);
+            continue;
+          }
+          const evicted = cacheNow.get(oldest);
+          if (evicted) releaseSrc(evicted);
+          cacheNow.delete(oldest);
+        }
+        // redraw whenever a frame lands: draw() picks the nearest decoded
+        // frame, so the hero updates continuously instead of freezing
+        // until the exact playhead frame happens to finish
+        draw();
+        drainDecode();
+      };
+      const fail = () => {
+        activeDecRef.current = Math.max(0, activeDecRef.current - 1);
+        inflightRef.current.delete(best);
+        drainDecode();
+      };
+
+      if (typeof createImageBitmap === "function") {
+        createImageBitmap(blob).then(done).catch(fail);
+      } else {
+        // very old browsers: decode through an element (main thread, best effort)
+        const url = URL.createObjectURL(blob);
+        const im = new window.Image();
+        im.onload = () => {
+          URL.revokeObjectURL(url);
+          done(im);
+        };
+        im.onerror = () => {
+          URL.revokeObjectURL(url);
+          fail();
+        };
+        im.src = url;
+      }
     }
-    // very old browsers: decode through an element (main thread, best effort)
-    const url = URL.createObjectURL(blob);
-    const im = new window.Image();
-    im.onload = () => {
-      URL.revokeObjectURL(url);
-      done(im);
-    };
-    im.onerror = () => {
-      URL.revokeObjectURL(url);
-      fail();
-    };
-    im.src = url;
   };
 
   // Load frames nearest-first with bounded concurrency: the full sequence is
@@ -229,7 +310,11 @@ export default function Hero() {
       for (const v of bmpRef.current.values()) releaseSrc(v);
       bmpRef.current.clear();
       inflightRef.current.clear();
+      pendingRef.current.clear();
+      activeDecRef.current = 0;
       blobsRef.current = [];
+      // unmounting: don't wait for idle to free the GPU backing
+      flushCloseQueue();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -321,8 +406,12 @@ export default function Hero() {
         if (idx !== wantIdx.current) {
           wantIdx.current = idx;
           centerRef.current = idx;
+          // show the nearest already-decoded frame immediately — the hero
+          // must never wait for an exact-match decode to repaint (that
+          // freeze-then-jump was the visible stutter)
+          draw();
           // decode the playhead frame plus a small window around it (off the
-          // main thread); until it lands the previous frame stays visible
+          // main thread, through the bounded queue)
           decodeFrame(idx);
           for (
             let j = idx + 1;
