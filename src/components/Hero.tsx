@@ -9,36 +9,42 @@ import { ui } from "@/data/ui";
 import { useLang } from "@/components/I18nProvider";
 
 const STAGES = heroSlides.en.length;
-// The scrub sequence: 120 frames pulled from the original 240-frame render,
-// downscaled to the source's true resolution (1280×720 — the old 2560×1440
-// files were a 2× upscale of that, measured 45–49 dB round-trip PSNR, i.e.
-// no real detail above 720p). Halving the frames halves both the bytes on
-// the wire (27.3 MB → 7.2 MB) and the decode work per scroll pixel, which
-// is what keeps the canvas from lagging behind the playhead.
-const FRAME_COUNT = 120;
+// The scrub sequence: all 240 frames of the source render, at the source's
+// true 1280×720 resolution (the old 2560×1440 JPEGs were a 2× upscale of
+// that — measured 45–49 dB round-trip PSNR, i.e. no real detail above 720p)
+// and encoded as WebP instead of JPEG: 30 KB per frame vs 61 KB at the same
+// quality. The full sequence is 7 MB (it was 27.3 MB as upscaled JPEG), so
+// the scrub keeps its original fine 9 px steps while the network delivers
+// ~2× more frames per second and the CPU decodes the same picture for half
+// the bytes.
+const FRAME_COUNT = 240;
 const LOAD_CONCURRENCY = 10;
 // touch devices get a smaller pipeline: fewer decodes in flight and a
-// tighter bitmap cache (each 2560×1440 frame is ~15 MB once decoded)
+// tighter bitmap cache (each 1280×720 frame is ~3.7 MB once decoded)
 const COARSE =
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia("(pointer: coarse)").matches;
 // frames decoded around the scrub playhead; decoding runs off the main
-// thread (createImageBitmap), so a small window keeps memory bounded
-const DECODE_AHEAD = COARSE ? 2 : 3;
-const FETCH_AHEAD = 5;
+// thread (createImageBitmap), so a small window keeps memory bounded.
+// Frame units scale with the sequence: ±6 frames here is the same ~54 px
+// of scroll that ±3 frames were at half the frame count.
+const DECODE_AHEAD = COARSE ? 3 : 6;
+const FETCH_AHEAD = 10;
 // bounded decode queue: at most this many createImageBitmap calls run at
 // once (unbounded decode saturated the CPU and starved the main thread).
-// Measured: decode latency ≈ 40–90 ms, so the visible lag behind a fast
-// scrub ≈ latency × scroll speed — more parallel slots keep every slot
-// working and cut the gaps that made the canvas show frames 20+ behind.
+// Measured on a 4-core laptop: WebP 1280×720 decodes in ~16 ms alone and
+// ~9 ms each with six in flight (~100 fps aggregate), so six slots keep the
+// canvas within a frame of the playhead at any realistic scroll speed.
 const DECODE_CONCURRENCY = COARSE ? 3 : 6;
 // a queued/in-flight frame farther than this from the playhead is stale:
-// the scrub already passed it, so decoding it would only evict useful frames
-const DECODE_STALE = 10;
-// decoded frames cost 5–15 MB each once rasterized: keep a tight LRU,
+// the scrub already passed it, so decoding it would only evict useful
+// frames (~180 px of scroll, the same reach as before the frame count
+// doubled)
+const DECODE_STALE = 20;
+// decoded frames cost ~3.7 MB each once rasterized: keep a tight LRU,
 // smaller on touch devices
-const BITMAP_LIMIT = COARSE ? 3 : 7;
+const BITMAP_LIMIT = COARSE ? 7 : 14;
 
 type FrameSrc = ImageBitmap | HTMLImageElement;
 
@@ -81,7 +87,7 @@ function pad(n: number) {
 }
 
 function frameSrc(i: number) {
-  return asset(`/assets/frames/f${String(i).padStart(3, "0")}.jpg`);
+  return asset(`/assets/frames/f${String(i).padStart(3, "0")}.webp`);
 }
 
 function scrubDist(vh: number) {
@@ -129,7 +135,7 @@ export default function Hero() {
     if (cache.size === 0) return;
 
     // nearest already-decoded frame to the playhead. Never draw an
-    // undecoded JPEG here: that forced a synchronous main-thread decode
+    // undecoded frame here: that forced a synchronous main-thread decode
     // (100ms+) inside the frame and was the source of the scroll jank.
     const target = wantIdx.current;
     let bestIdx = -1;
@@ -159,8 +165,8 @@ export default function Hero() {
   };
 
   // Decode a frame off the main thread. createImageBitmap from a *blob*
-  // runs the JPEG decode on a worker; from an <img> element it decodes
-  // synchronously on the main thread (~90 ms per frame, measured), which
+  // runs the image decode on a worker; from an <img> element it decodes
+  // synchronously on the main thread, which
   // is exactly the jank we are removing. Results live in a small LRU.
   //
   // Requests go through a small priority queue instead of firing
@@ -257,7 +263,7 @@ export default function Hero() {
   };
 
   // Load frames nearest-first with bounded concurrency: the full sequence is
-  // 7.2 MB, so firing every request at once starves the rest of the page.
+  // 7 MB, so firing every request at once starves the rest of the page.
   // Priority follows the scrub playhead, and loading pauses off-screen.
   // Frames are fetched as blobs — the blob is what lets createImageBitmap
   // decode off the main thread later.
