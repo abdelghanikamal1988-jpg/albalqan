@@ -11,24 +11,28 @@ import { useLang } from "@/components/I18nProvider";
 const STAGES = heroSlides.en.length;
 const FRAME_COUNT = 240;
 const LOAD_CONCURRENCY = 6;
+// touch devices get a smaller pipeline: fewer decodes in flight and a
+// tighter bitmap cache (each 2560×1440 frame is ~15 MB once decoded)
+const COARSE =
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
 // frames decoded around the scrub playhead; decoding runs off the main
 // thread (createImageBitmap), so a small window keeps memory bounded
-const DECODE_AHEAD = 2;
+const DECODE_AHEAD = COARSE ? 2 : 3;
 const FETCH_AHEAD = 5;
 // bounded decode queue: at most this many createImageBitmap calls run at
-// once (unbounded decode saturated the CPU and starved the main thread)
-const DECODE_CONCURRENCY = 3;
+// once (unbounded decode saturated the CPU and starved the main thread).
+// Measured: decode latency ≈ 40–90 ms, so the visible lag behind a fast
+// scrub ≈ latency × scroll speed — more parallel slots keep every slot
+// working and cut the gaps that made the canvas show frames 20+ behind.
+const DECODE_CONCURRENCY = COARSE ? 3 : 6;
 // a queued/in-flight frame farther than this from the playhead is stale:
 // the scrub already passed it, so decoding it would only evict useful frames
 const DECODE_STALE = 10;
 // decoded frames cost 5–15 MB each once rasterized: keep a tight LRU,
 // smaller on touch devices
-const BITMAP_LIMIT =
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(pointer: coarse)").matches
-    ? 3
-    : 6;
+const BITMAP_LIMIT = COARSE ? 3 : 7;
 
 type FrameSrc = ImageBitmap | HTMLImageElement;
 
