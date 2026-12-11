@@ -36,7 +36,7 @@ export default function Header() {
         __lenis?: { scrollTo: (y: number, opts?: object) => void };
       }
     ).__lenis;
-    if (lenis) lenis.scrollTo(0, { duration: 1.2 });
+    if (lenis) lenis.scrollTo(0, { duration: 0.6 });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

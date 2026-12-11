@@ -12,9 +12,14 @@ export default function SmoothScroll() {
       return;
     }
 
+    // Response tuning: lerp is the share of the remaining distance covered
+    // per frame, so 0.08 took ~690 ms to settle after a wheel notch (and
+    // wheelMultiplier 0.65 moved only 65% of it) — the floaty response the
+    // scroll felt laggy with. 0.25 settles in ~180 ms while still smoothing
+    // wheel jitter, and multiplier 1.0 gives every notch its full distance.
     const lenis = new Lenis({
-      lerp: 0.08,
-      wheelMultiplier: 0.65,
+      lerp: 0.25,
+      wheelMultiplier: 1,
       touchMultiplier: 1.3,
       smoothWheel: true,
     });
@@ -41,7 +46,9 @@ export default function SmoothScroll() {
       e.preventDefault();
       const offset =
         hash === "#destinations" ? window.innerHeight : -72;
-      lenis.scrollTo(el as HTMLElement, { offset });
+      // anchor jumps match the snappier wheel response instead of the
+      // default 1.2 s glide
+      lenis.scrollTo(el as HTMLElement, { offset, duration: 0.6 });
     };
 
     document.addEventListener("click", onClick);

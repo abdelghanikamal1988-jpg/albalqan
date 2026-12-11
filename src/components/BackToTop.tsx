@@ -18,10 +18,12 @@ export default function BackToTop() {
   const toTop = () => {
     const lenis = (
       window as unknown as {
-        __lenis?: { scrollTo: (y: number) => void };
+        __lenis?: {
+          scrollTo: (y: number, opts?: { duration: number }) => void;
+        };
       }
     ).__lenis;
-    if (lenis) lenis.scrollTo(0);
+    if (lenis) lenis.scrollTo(0, { duration: 0.6 });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
