@@ -28,10 +28,20 @@ const POSTER = "/assets/hero-poster.webp";
 // half a video frame (24 fps): anything closer is already on screen
 const SEEK_EPS = 1 / 48;
 // Never interrupt an in-flight seek: restarting every rAF starves the
-// media pipeline and the viewer sees stale frames (measured). Only drop a
-// seek once it has stalled this far behind the playhead (0.25 s ≈ 60 px at
-// the fastest tested scroll speed).
-const SEEK_RESTART = 0.25;
+// media pipeline and the viewer sees stale frames (measured on Chrome).
+// But WebKit ships bugs where "seeked" never fires and `seeking` sticks
+// true forever (WebKit bug 164017), so a seek silent for this long is
+// presumed dead and gets re-aimed at the live playhead.
+const SEEK_TIMEOUT = 700;
+// iOS Safari refuses currentTime seeks on a video that has never played:
+// the assignment is dropped, `seeking` sticks and the frame never moves
+// (videojs#9018 — still open on iOS 26; vimeo/player#608: "does nothing
+// until you have played the video once"). Touch devices get a one-shot
+// play/pause kick after metadata — see kickPlayback below.
+const COARSE =
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
 
 function pad(n: number) {
   return String(n + 1).padStart(2, "0");
@@ -52,6 +62,11 @@ export default function Hero() {
   const barRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const secTopRef = useRef(0);
+  const seekStartRef = useRef(0);
+  const kickRef = useRef(false);
+  const playedRef = useRef(false);
+  const diagRef = useRef<HTMLDivElement>(null);
+  const [diag, setDiag] = useState(false);
 
   const slide = slides[index];
 
@@ -68,12 +83,15 @@ export default function Hero() {
     if (!sec || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
-        visibleRef.current = entries[0]?.isIntersecting ?? true;
+        const on = entries[0]?.isIntersecting ?? true;
+        visibleRef.current = on;
+        if (on) kickPlayback();
       },
       { rootMargin: "25% 0px" },
     );
     io.observe(sec);
     return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // cache the section's document offset: the scrub loop then reads only
@@ -87,12 +105,59 @@ export default function Hero() {
       }
     };
     measure();
+    // touch devices: arm the iOS play/pause kick as soon as we know the
+    // layout (no need to wait for the hero to scroll into view)
+    if (COARSE) kickPlayback();
     window.addEventListener("resize", measure);
     if (document.fonts?.ready) {
       document.fonts.ready.then(measure).catch(() => undefined);
     }
     return () => window.removeEventListener("resize", measure);
   }, []);
+
+  // one-shot play/pause kick: iOS Safari ignores currentTime seeks on a
+  // video that has never played (videojs#9018, vimeo#608) — muted + inline
+  // makes it legal without user activation and it unblocks every seek after
+  const kickPlayback = () => {
+    const v = videoRef.current;
+    if (!v || kickRef.current || !COARSE) return;
+    kickRef.current = true;
+    const kick = () => {
+      if (playedRef.current) return;
+      playedRef.current = true;
+      v.currentTime = 0;
+      v.play()
+        .then(() => v.pause())
+        .catch(() => undefined);
+    };
+    if (v.readyState >= 1) kick();
+    else v.addEventListener("loadedmetadata", kick, { once: true });
+  };
+
+  // ?vidiag=1 — an on-screen readout (video state + last seek) so a phone
+  // can report exactly what the scrub is doing in one screenshot
+  useEffect(() => {
+    if (!diag) {
+      if (new URLSearchParams(window.location.search).has("vidiag")) {
+        setDiag(true);
+      }
+      return;
+    }
+    const el = diagRef.current;
+    if (!el) return;
+    const tick = () => {
+      const v = videoRef.current;
+      el.textContent = v
+        ? `rs=${v.readyState} seek=${v.seeking ? 1 : 0} t=${v.currentTime.toFixed(
+            2,
+          )} buf=${v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(2) : 0} kick=${kickRef.current ? 1 : 0} played=${playedRef.current ? 1 : 0} age=${Math.round(
+            performance.now() - seekStartRef.current,
+          )}ms`
+        : "no video";
+      setTimeout(tick, 300);
+    };
+    tick();
+  }, [diag]);
 
   // rAF-driven scrub: scroll events coalesce during programmatic/Lenis
   // scrolling (2 events per 442px observed), so read live geometry every
@@ -119,11 +184,19 @@ export default function Hero() {
         if (v && dur && isFinite(dur)) {
           const target = p * Math.max(0, dur - 1 / 24);
           const diff = Math.abs(v.currentTime - target);
-          if (diff > SEEK_EPS && (!v.seeking || diff > SEEK_RESTART)) {
-            try {
-              v.currentTime = target;
-            } catch {
-              /* element mid-teardown; the next tick retries */
+          const stale = performance.now() - seekStartRef.current;
+          if (diff > SEEK_EPS) {
+            // kick a touch device that has never played (iOS drops seeks
+            // until then), never interrupt a healthy in-flight seek, and
+            // rescue one whose completion event never arrived
+            const dead = stale > SEEK_TIMEOUT || (COARSE && !playedRef.current);
+            if (!v.seeking || dead) {
+              try {
+                v.currentTime = target;
+                seekStartRef.current = performance.now();
+              } catch {
+                /* element mid-teardown; the next tick retries */
+              }
             }
           }
         }
@@ -170,6 +243,13 @@ export default function Hero() {
       style={{ height: `calc(100vh + ${STAGES - 1} * 120vh + 100vh)` }}
     >
       <div className="sticky top-0 h-screen overflow-hidden">
+        {diag && (
+          <div
+            ref={diagRef}
+            aria-hidden
+            className="absolute left-2 top-2 z-50 bg-black/85 px-2 py-1 font-mono text-[11px] leading-relaxed text-lime-300"
+          />
+        )}
         {/* media layer: poster paints instantly, the scrub video covers it
             as soon as its first frame decodes (and stays on screen as the
             fallback if the video fails to load) */}
