@@ -115,24 +115,52 @@ export default function Hero() {
     return () => window.removeEventListener("resize", measure);
   }, []);
 
-  // one-shot play/pause kick: iOS Safari ignores currentTime seeks on a
-  // video that has never played (videojs#9018, vimeo#608) — muted + inline
-  // makes it legal without user activation and it unblocks every seek after
+  // iOS Safari will not decode or seek a video before a real user
+  // interaction (serokell/scroll-scrub-video unlocks on the first touch),
+  // and a seek issued before playback has started poisons the pipeline:
+  // currentTime sticks, `seeking` stays true and timeupdate stops
+  // (videojs#9018, open on iOS 26). So attempt a muted play/pause after
+  // metadata, retry it inside the first touch/click if that was refused,
+  // and gate every scrub seek on `playedRef` on coarse pointers — until
+  // playback has started once, the poster is what's shown.
   const kickPlayback = () => {
     const v = videoRef.current;
-    if (!v || kickRef.current || !COARSE) return;
+    if (!v || kickRef.current || playedRef.current || !COARSE) return;
     kickRef.current = true;
-    const kick = () => {
-      if (playedRef.current) return;
-      playedRef.current = true;
-      v.currentTime = 0;
+    const attempt = () => {
+      v.muted = true;
+      v.setAttribute("muted", "");
+      v.playsInline = true;
       v.play()
-        .then(() => v.pause())
-        .catch(() => undefined);
+        .then(() => {
+          v.pause();
+          playedRef.current = true;
+          seekStartRef.current = performance.now();
+        })
+        .catch(() => {
+          // refused (no user activation yet): re-arm for the first touch
+          kickRef.current = false;
+        });
     };
-    if (v.readyState >= 1) kick();
-    else v.addEventListener("loadedmetadata", kick, { once: true });
+    if (v.readyState >= 1) attempt();
+    else v.addEventListener("loadedmetadata", attempt, { once: true });
   };
+
+  // retry the unlock inside the first real gesture if metadata alone was
+  // not enough to be allowed to play
+  useEffect(() => {
+    if (!COARSE) return;
+    const unlock = () => {
+      kickPlayback();
+    };
+    window.addEventListener("touchstart", unlock, { passive: true });
+    window.addEventListener("click", unlock);
+    return () => {
+      window.removeEventListener("touchstart", unlock);
+      window.removeEventListener("click", unlock);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ?vidiag=1 — an on-screen readout (video state + last seek) so a phone
   // can report exactly what the scrub is doing in one screenshot
@@ -152,7 +180,7 @@ export default function Hero() {
             2,
           )} buf=${v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(2) : 0} kick=${kickRef.current ? 1 : 0} played=${playedRef.current ? 1 : 0} age=${Math.round(
             performance.now() - seekStartRef.current,
-          )}ms`
+          )}ms muted=${v.muted ? 1 : 0}`
         : "no video";
       setTimeout(tick, 300);
     };
@@ -181,7 +209,9 @@ export default function Hero() {
         // pipeline completed.
         const v = videoRef.current;
         const dur = v?.duration;
-        if (v && dur && isFinite(dur)) {
+        // iOS gate: no seek until playback has started once — an early seek
+        // is the one that wedges Safari's media pipeline (videojs#9018)
+        if (v && dur && isFinite(dur) && !(COARSE && !playedRef.current)) {
           const target = p * Math.max(0, dur - 1 / 24);
           const diff = Math.abs(v.currentTime - target);
           const stale = performance.now() - seekStartRef.current;
@@ -189,7 +219,7 @@ export default function Hero() {
             // kick a touch device that has never played (iOS drops seeks
             // until then), never interrupt a healthy in-flight seek, and
             // rescue one whose completion event never arrived
-            const dead = stale > SEEK_TIMEOUT || (COARSE && !playedRef.current);
+            const dead = stale > SEEK_TIMEOUT;
             if (!v.seeking || dead) {
               try {
                 v.currentTime = target;
