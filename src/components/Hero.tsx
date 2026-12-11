@@ -480,7 +480,7 @@ export default function Hero() {
         __lenis?: { scrollTo: (y: number, o?: object) => void };
       }
     ).__lenis;
-    if (lenis) lenis.scrollTo(y, { duration: 0.7 });
+    if (lenis) lenis.scrollTo(y, { duration: 0.9 });
     else window.scrollTo({ top: y, behavior: "smooth" });
   };
 

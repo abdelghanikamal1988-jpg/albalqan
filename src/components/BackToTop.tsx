@@ -23,7 +23,7 @@ export default function BackToTop() {
         };
       }
     ).__lenis;
-    if (lenis) lenis.scrollTo(0, { duration: 0.6 });
+    if (lenis) lenis.scrollTo(0, { duration: 0.9 });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
