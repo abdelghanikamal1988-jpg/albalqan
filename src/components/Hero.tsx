@@ -9,8 +9,14 @@ import { ui } from "@/data/ui";
 import { useLang } from "@/components/I18nProvider";
 
 const STAGES = heroSlides.en.length;
-const FRAME_COUNT = 240;
-const LOAD_CONCURRENCY = 6;
+// The scrub sequence: 120 frames pulled from the original 240-frame render,
+// downscaled to the source's true resolution (1280×720 — the old 2560×1440
+// files were a 2× upscale of that, measured 45–49 dB round-trip PSNR, i.e.
+// no real detail above 720p). Halving the frames halves both the bytes on
+// the wire (27.3 MB → 7.2 MB) and the decode work per scroll pixel, which
+// is what keeps the canvas from lagging behind the playhead.
+const FRAME_COUNT = 120;
+const LOAD_CONCURRENCY = 10;
 // touch devices get a smaller pipeline: fewer decodes in flight and a
 // tighter bitmap cache (each 2560×1440 frame is ~15 MB once decoded)
 const COARSE =
@@ -251,7 +257,7 @@ export default function Hero() {
   };
 
   // Load frames nearest-first with bounded concurrency: the full sequence is
-  // 27 MB, so firing all 240 requests at once starves the rest of the page.
+  // 7.2 MB, so firing every request at once starves the rest of the page.
   // Priority follows the scrub playhead, and loading pauses off-screen.
   // Frames are fetched as blobs — the blob is what lets createImageBitmap
   // decode off the main thread later.
@@ -324,7 +330,7 @@ export default function Hero() {
   }, []);
 
   // pause frame loading + scrub work while the hero is off-screen so the rest
-  // of the page scrolls without competing with the 240-frame sequence
+  // of the page scrolls without competing with the frame sequence
   useEffect(() => {
     const sec = ref.current;
     if (!sec || typeof IntersectionObserver === "undefined") return;
