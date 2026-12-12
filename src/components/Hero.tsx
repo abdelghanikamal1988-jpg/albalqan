@@ -21,7 +21,7 @@ const STAGES = heroSlides.en.length;
 // once buffered, playhead lag p90 21 px at 500 px/s and 69 px at a
 // 1430 px/s flick — finer than the image pipeline's 27-90 px — for 4.75 MB
 // instead of 7 MB, with no CPU decode budget to miss. (At the original
-// 120vh pace; the scrub now runs at 240vh per stage with a continuous
+// 120vh pace; the scrub now runs at 360vh per stage with a continuous
 // breathing speed curve — see easeStage below.) The still poster
 // underneath paints instantly (it is the LCP image) and doubles as the
 // fallback if the video never loads.
@@ -49,11 +49,11 @@ function pad(n: number) {
   return String(n + 1).padStart(2, "0");
 }
 
-// The scrub runs at half the original pace — 240vh of scroll per stage
-// instead of 120vh — so each scene holds longer before the next one
-// arrives (user request: "slower").
+// The scrub runs at a third of the original pace — 360vh of scroll per
+// stage instead of 120vh — so each scene holds long before the next one
+// arrives (user requests: "slower", then "slower again").
 function scrubDist(vh: number) {
-  return (STAGES - 1) * 2.4 * vh;
+  return (STAGES - 1) * 3.6 * vh;
 }
 
 // Dynamic but continuous: the playhead "breathes" — it accelerates through
@@ -94,14 +94,14 @@ function SlideBody({ slide }: { slide: (typeof heroSlides)["en"][number] }) {
 
       <h1
         className="hero-anim mt-5 font-display text-[38px] leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-[76px]"
-        style={{ animationDelay: "120ms" }}
+        style={{ animationDelay: "160ms" }}
       >
         {slide.title}
       </h1>
 
       <p
         className="hero-anim mt-6 max-w-[520px] text-[13px] font-light leading-relaxed text-white/75 md:text-[14px]"
-        style={{ animationDelay: "260ms" }}
+        style={{ animationDelay: "340ms" }}
       >
         {slide.subtitle}
       </p>
@@ -253,7 +253,7 @@ export default function Hero() {
   // rAF-driven scrub: scroll events coalesce during programmatic/Lenis
   // scrolling (2 events per 442px observed), so read live geometry every
   // frame instead and drive the video + progress bar imperatively.
-  // The scrub finishes at (STAGES-1)*240vh while the section stays pinned
+  // The scrub finishes at (STAGES-1)*360vh while the section stays pinned
   // for one extra viewport — the Destinations section then rises over the
   // frozen hero during that hold window.
   useEffect(() => {
@@ -306,7 +306,7 @@ export default function Hero() {
           window.clearTimeout(leaveTimerRef.current);
           leaveTimerRef.current = window.setTimeout(
             () => setLeaving(null),
-            750,
+            1400,
           );
         }
         // transform instead of width: width invalidated layout every frame,
@@ -349,7 +349,7 @@ export default function Hero() {
       aria-roledescription="carousel"
       aria-label="AL BALQAN services"
       className="relative z-10 bg-ink"
-      style={{ height: `calc(100vh + ${STAGES - 1} * 240vh + 100vh)` }}
+      style={{ height: `calc(100vh + ${STAGES - 1} * 360vh + 100vh)` }}
     >
       <div className="sticky top-0 h-screen overflow-hidden">
         {diag && (
