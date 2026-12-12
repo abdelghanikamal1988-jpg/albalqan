@@ -20,7 +20,9 @@ const STAGES = heroSlides.en.length;
 // Measured on the live network (2.7 MB/s, 40 ms latency): seek p50 17-25 ms
 // once buffered, playhead lag p90 21 px at 500 px/s and 69 px at a
 // 1430 px/s flick — finer than the image pipeline's 27-90 px — for 4.75 MB
-// instead of 7 MB, with no CPU decode budget to miss. The still poster
+// instead of 7 MB, with no CPU decode budget to miss. (At the original
+// 120vh pace; the scrub now runs at 240vh per stage with a per-stage
+// ease-in-out — see easeStage below.) The still poster
 // underneath paints instantly (it is the LCP image) and doubles as the
 // fallback if the video never loads.
 const VIDEO = "/assets/hero-scrub.mp4";
@@ -47,8 +49,25 @@ function pad(n: number) {
   return String(n + 1).padStart(2, "0");
 }
 
+// The scrub runs at half the original pace — 240vh of scroll per stage
+// instead of 120vh — so each scene holds longer before the next one
+// arrives (user request: "slower").
 function scrubDist(vh: number) {
-  return (STAGES - 1) * 1.2 * vh;
+  return (STAGES - 1) * 2.4 * vh;
+}
+
+// Per-stage ease-in-out (cubic): every scene starts slow, moves quickly
+// through the middle of its transition and settles gently into the next —
+// the "more dynamic" feel asked for. The same curve drives the playhead,
+// the stage index and the progress bar so picture and text always agree;
+// stage boundaries map to stage boundaries, so goTo()'s mid-stage targets
+// still land mid-scene.
+function easeStage(p: number) {
+  const n = Math.min(Math.max(p, 0), 1) * STAGES;
+  const i = Math.floor(n);
+  const t = n - i;
+  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return Math.min((i + e) / STAGES, 1);
 }
 
 export default function Hero() {
@@ -190,7 +209,7 @@ export default function Hero() {
   // rAF-driven scrub: scroll events coalesce during programmatic/Lenis
   // scrolling (2 events per 442px observed), so read live geometry every
   // frame instead and drive the video + progress bar imperatively.
-  // The scrub finishes at (STAGES-1)*120vh while the section stays pinned
+  // The scrub finishes at (STAGES-1)*240vh while the section stays pinned
   // for one extra viewport — the Destinations section then rises over the
   // frozen hero during that hold window.
   useEffect(() => {
@@ -201,6 +220,7 @@ export default function Hero() {
         const scrub = scrubDist(window.innerHeight);
         const top = secTopRef.current - window.scrollY;
         const p = Math.min(Math.max(-top / scrub, 0), 1);
+        const pe = easeStage(p);
 
         // scroll progress → video time. Chain-style seeking (measured on
         // this exact file): wait for the current seek to finish, then aim
@@ -212,7 +232,7 @@ export default function Hero() {
         // iOS gate: no seek until playback has started once — an early seek
         // is the one that wedges Safari's media pipeline (videojs#9018)
         if (v && dur && isFinite(dur) && !(COARSE && !playedRef.current)) {
-          const target = p * Math.max(0, dur - 1 / 24);
+          const target = pe * Math.max(0, dur - 1 / 24);
           const diff = Math.abs(v.currentTime - target);
           const stale = performance.now() - seekStartRef.current;
           if (diff > SEEK_EPS) {
@@ -231,12 +251,12 @@ export default function Hero() {
           }
         }
 
-        const stage = Math.min(STAGES - 1, Math.floor(p * STAGES));
+        const stage = Math.min(STAGES - 1, Math.floor(pe * STAGES));
         setIndex((prev) => (prev === stage ? prev : stage));
         // transform instead of width: width invalidated layout every frame,
         // which made the next geometry read force a full-page reflow
         const bar = barRef.current;
-        if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
+        if (bar) bar.style.transform = `scaleX(${pe.toFixed(4)})`;
         const cue = cueRef.current;
         if (cue) cue.style.opacity = p > 0.06 ? "0" : "1";
       }
@@ -270,7 +290,7 @@ export default function Hero() {
       aria-roledescription="carousel"
       aria-label="AL BALQAN services"
       className="relative z-10 bg-ink"
-      style={{ height: `calc(100vh + ${STAGES - 1} * 120vh + 100vh)` }}
+      style={{ height: `calc(100vh + ${STAGES - 1} * 240vh + 100vh)` }}
     >
       <div className="sticky top-0 h-screen overflow-hidden">
         {diag && (
