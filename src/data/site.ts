@@ -127,6 +127,13 @@ export type Destination = {
 export const destinations: Record<Lang, Destination[]> = {
   en: [
     {
+      name: "Portugal",
+      tagline: "The Atlantic front door.",
+      image: asset("/assets/dest-portugal.jpg"),
+      text: "A stable Western European economy with one of the continent's most flexible residency toolkits — the investor-focused Golden Visa, the D7 passive-income visa, and the D8 digital nomad visa — paired with a high quality of life, English widely spoken, and a clear route to long-term settlement.",
+      suited: "Investors, remote professionals, and families seeking a European base.",
+    },
+    {
       name: "Albania",
       tagline: "The Adriatic gateway.",
       image: asset("/assets/dest-albania.jpg"),
@@ -161,15 +168,15 @@ export const destinations: Record<Lang, Destination[]> = {
       text: "A strategic crossroads linking Western Europe with the wider Balkans, distinguished by its low cost of doing business, expanding free trade zones, and candidate status for EU membership. North Macedonia is an increasingly attractive base for company formation and long-term investment.",
       suited: "Business owners focused on cost efficiency and regional trade.",
     },
-    {
-      name: "Portugal",
-      tagline: "The Atlantic front door.",
-      image: asset("/assets/dest-portugal.jpg"),
-      text: "A stable Western European economy with one of the continent's most flexible residency toolkits — the investor-focused Golden Visa, the D7 passive-income visa, and the D8 digital nomad visa — paired with a high quality of life, English widely spoken, and a clear route to long-term settlement.",
-      suited: "Investors, remote professionals, and families seeking a European base.",
-    },
   ],
   ar: [
+    {
+      name: "البرتغال",
+      tagline: "البوابة الأطلسية.",
+      image: asset("/assets/dest-portugal.jpg"),
+      text: "اقتصاد أوروبي مستقر يملك من أكثر أدوات الإقامة مرونة في القارة — الجولدن فيزا للمستثمرين وتأشيرة D7 للدخل السلبي وتأشيرة D8 للعمل عن بُعد — إلى جانب جودة حياة عالية وانتشار واسع للإنجليزية وطريق واضح نحو الاستقرار طويل الأمد.",
+      suited: "المستثمرون والمهنيون عن بُعد والعائلات الباحثون عن قاعدة أوروبية.",
+    },
     {
       name: "ألبانيا",
       tagline: "بوابة البحر الأدرياتيكي.",
@@ -204,13 +211,6 @@ export const destinations: Record<Lang, Destination[]> = {
       image: asset("/assets/dest-macedonia.jpg"),
       text: "تقاطع استراتيجي يربط أوروبا الغربية بباقي دول البلقان، يتميز بانخفاض تكاليف ممارسة الأعمال ومناطق التجارة الحرة المتسعة وصفة المرشحية للانضمام إلى الاتحاد الأوروبي. وتزداد مقدونيا الشمالية جاذبية كقاعدة لتأسيس الشركات والاستثمار طويل الأمد.",
       suited: "أصحاب الشركات المهتمون بكفاءة التكلفة والتجارة الإقليمية.",
-    },
-    {
-      name: "البرتغال",
-      tagline: "البوابة الأطلسية.",
-      image: asset("/assets/dest-portugal.jpg"),
-      text: "اقتصاد أوروبي مستقر يملك من أكثر أدوات الإقامة مرونة في القارة — الجولدن فيزا للمستثمرين وتأشيرة D7 للدخل السلبي وتأشيرة D8 للعمل عن بُعد — إلى جانب جودة حياة عالية وانتشار واسع للإنجليزية وطريق واضح نحو الاستقرار طويل الأمد.",
-      suited: "المستثمرون والمهنيون عن بُعد والعائلات الباحثون عن قاعدة أوروبية.",
     },
   ],
 };
@@ -437,8 +437,8 @@ export const consultationSteps: Record<Lang, ConsultationStep[]> = {
 };
 
 export const countries: Record<Lang, string[]> = {
-  en: ["Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia", "Portugal"],
-  ar: ["ألبانيا", "كوسوفو", "الجبل الأسود", "مقدونيا الشمالية", "صربيا", "البرتغال"],
+  en: ["Portugal", "Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia"],
+  ar: ["البرتغال", "ألبانيا", "كوسوفو", "الجبل الأسود", "مقدونيا الشمالية", "صربيا"],
 };
 
 export const serviceTypes: Record<Lang, string[]> = {
@@ -584,6 +584,7 @@ export const footerColumns: Record<Lang, FooterColumn[]> = {
     {
       title: "CORRIDOR PORTFOLIOS",
       items: [
+        { label: "Portugal Residency", href: "/countries/portugal-residency" },
         { label: "Albania Residency", href: "/countries/albania-residency" },
         { label: "Kosovo Investment", href: "/countries/kosovo-investment" },
         { label: "Serbia Golden Visa", href: "/countries/serbia-golden-visa" },
@@ -592,7 +593,6 @@ export const footerColumns: Record<Lang, FooterColumn[]> = {
           label: "North Macedonia Pathway",
           href: "/countries/north-macedonia-pathway",
         },
-        { label: "Portugal Residency", href: "/countries/portugal-residency" },
       ],
     },
     {
@@ -610,12 +610,12 @@ export const footerColumns: Record<Lang, FooterColumn[]> = {
     {
       title: "برامج دول الممر",
       items: [
+        { label: "الإقامة في البرتغال", href: "/countries/portugal-residency" },
         { label: "إقامة ألبانيا", href: "/countries/albania-residency" },
         { label: "الاستثمار في كوسوفو", href: "/countries/kosovo-investment" },
         { label: "الإقامة الذهبية لصربيا", href: "/countries/serbia-golden-visa" },
         { label: "الشركات في الجبل الأسود", href: "/countries/montenegro-corporate" },
         { label: "مسار مقدونيا الشمالية", href: "/countries/north-macedonia-pathway" },
-        { label: "الإقامة في البرتغال", href: "/countries/portugal-residency" },
       ],
     },
     {
