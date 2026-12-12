@@ -61,7 +61,6 @@ export const navLinks: Record<Lang, NavLink[]> = {
 };
 
 export type HeroSlide = {
-  image?: string;
   tag: string;
   title: string;
   subtitle: string;
@@ -70,21 +69,18 @@ export type HeroSlide = {
 export const heroSlides: Record<Lang, HeroSlide[]> = {
   en: [
     {
-      image: asset("/assets/slide-kosovo.jpg"),
       tag: "Service 01 · Short Stay",
       title: "Visit Visa.",
       subtitle:
         "Tourism, family visits and short business stays across the Western Balkans — applications prepared, filed and tracked end to end until the approval decision lands.",
     },
     {
-      image: asset("/assets/hero-sasun.png"),
       tag: "Service 02 · Long Stay",
       title: "Resident Visa.",
       subtitle:
         "Renewable residency permits for you and your family — documented, compliant and managed through every renewal cycle across all six corridor countries.",
     },
     {
-      image: asset("/assets/dest-serbia.jpg"),
       tag: "Service 03 · Golden Pathways",
       title: "Investor Visa.",
       subtitle:
@@ -93,21 +89,18 @@ export const heroSlides: Record<Lang, HeroSlide[]> = {
   ],
   ar: [
     {
-      image: asset("/assets/slide-kosovo.jpg"),
       tag: "الخدمة 01 · إقامة قصيرة",
       title: "تأشيرة زيارة.",
       subtitle:
         "السياحة وزيارات العائلة وإقامات العمل القصيرة في دول غرب البلقان — نُعدّ الطلبات ونقدّمها ونتابعها من أول خطوة حتى صدور قرار الموافقة.",
     },
     {
-      image: asset("/assets/hero-sasun.png"),
       tag: "الخدمة 02 · إقامة طويلة",
       title: "تأشيرة إقامة.",
       subtitle:
         "تصاريح إقامة قابلة للتجديد لك ولعائلتك — موثقة ومتوافقة مع الأنظمة، وتُدار في كل دورة تجديد عبر دول الممر الست.",
     },
     {
-      image: asset("/assets/dest-serbia.jpg"),
       tag: "الخدمة 03 · المسارات الذهبية",
       title: "تأشيرة المستثمر.",
       subtitle:

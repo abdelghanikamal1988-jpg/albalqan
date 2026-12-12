@@ -306,4 +306,3 @@ export const countryDetailPages: Record<Lang, CountryDetailPage[]> = {
   ],
 };
 
-export const countryDetailSlugs = countryDetailPages.en.map((p) => p.slug);

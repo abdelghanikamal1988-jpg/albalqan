@@ -132,51 +132,6 @@ export default function Hero() {
 
   const slide = slides[index];
 
-  // entrance
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 150);
-    return () => clearTimeout(t);
-  }, []);
-
-  // pause scrub work while the hero is off-screen so the rest of the page
-  // scrolls without competing with the video's buffering
-  useEffect(() => {
-    const sec = ref.current;
-    if (!sec || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const on = entries[0]?.isIntersecting ?? true;
-        visibleRef.current = on;
-        if (on) kickPlayback();
-      },
-      { rootMargin: "25% 0px" },
-    );
-    io.observe(sec);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // cache the section's document offset: the scrub loop then reads only
-  // scrollY per frame instead of getBoundingClientRect, which forced a
-  // synchronous layout of the whole page on every frame
-  useEffect(() => {
-    const measure = () => {
-      const sec = ref.current;
-      if (sec) {
-        secTopRef.current = sec.getBoundingClientRect().top + window.scrollY;
-      }
-    };
-    measure();
-    // touch devices: arm the iOS play/pause kick as soon as we know the
-    // layout (no need to wait for the hero to scroll into view)
-    if (COARSE) kickPlayback();
-    window.addEventListener("resize", measure);
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(measure).catch(() => undefined);
-    }
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
   // iOS Safari will not decode or seek a video before a real user
   // interaction (serokell/scroll-scrub-video unlocks on the first touch),
   // and a seek issued before playback has started poisons the pipeline:
@@ -208,6 +163,50 @@ export default function Hero() {
     else v.addEventListener("loadedmetadata", attempt, { once: true });
   };
 
+  // entrance
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 150);
+    return () => clearTimeout(t);
+  }, []);
+
+  // pause scrub work while the hero is off-screen so the rest of the page
+  // scrolls without competing with the video's buffering
+  useEffect(() => {
+    const sec = ref.current;
+    if (!sec || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const on = entries[0]?.isIntersecting ?? true;
+        visibleRef.current = on;
+        if (on) kickPlayback();
+      },
+      { rootMargin: "25% 0px" },
+    );
+    io.observe(sec);
+    return () => io.disconnect();
+  }, []);
+
+  // cache the section's document offset: the scrub loop then reads only
+  // scrollY per frame instead of getBoundingClientRect, which forced a
+  // synchronous layout of the whole page on every frame
+  useEffect(() => {
+    const measure = () => {
+      const sec = ref.current;
+      if (sec) {
+        secTopRef.current = sec.getBoundingClientRect().top + window.scrollY;
+      }
+    };
+    measure();
+    // touch devices: arm the iOS play/pause kick as soon as we know the
+    // layout (no need to wait for the hero to scroll into view)
+    if (COARSE) kickPlayback();
+    window.addEventListener("resize", measure);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(measure).catch(() => undefined);
+    }
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   // retry the unlock inside the first real gesture if metadata alone was
   // not enough to be allowed to play
   useEffect(() => {
@@ -221,7 +220,6 @@ export default function Hero() {
       window.removeEventListener("touchstart", unlock);
       window.removeEventListener("click", unlock);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ?vidiag=1 — an on-screen readout (video state + last seek) so a phone
@@ -229,7 +227,10 @@ export default function Hero() {
   useEffect(() => {
     if (!diag) {
       if (new URLSearchParams(window.location.search).has("vidiag")) {
-        setDiag(true);
+        // deferred: an effect must not set state synchronously — the
+        // readout mounts on the next tick instead, same result
+        const id = window.setTimeout(() => setDiag(true), 0);
+        return () => window.clearTimeout(id);
       }
       return;
     }
