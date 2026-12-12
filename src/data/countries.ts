@@ -134,6 +134,31 @@ export const countryDetailPages: Record<Lang, CountryDetailPage[]> = {
       cta: "Request a Free Consultation",
       image: asset("/assets/dest-macedonia.jpg"),
     },
+    {
+      slug: "portugal-residency",
+      country: "Portugal",
+      label: "Portugal Residency",
+      seoTitle: "Portugal Residency & Golden Visa Guidance | AL BALQAN",
+      metaDescription:
+        "Explore residency routes to Portugal — the Golden Visa, the D7 passive-income visa, and the D8 digital nomad visa. AL BALQAN prepares and follows your application from the UAE.",
+      h1: "Your Path to Residency in Portugal",
+      intro:
+        "Portugal remains one of Europe's most sought-after residency destinations, with routes for investors, remote professionals, and families alongside a high quality of life and a clear path toward long-term settlement. AL BALQAN guides you from the first consultation to the final approval.",
+      whoItSuits: [
+        "Investors qualifying through fund or capital transfers",
+        "Remote workers and digital nomads",
+        "Retirees and holders of stable passive income",
+        "Families seeking a European base and schooling",
+      ],
+      howWeHelp: [
+        "Assess your eligibility and recommend the right route — Golden Visa, D7, or D8",
+        "Prepare and review your documents and financial evidence",
+        "Submit your application and follow it with the authorities",
+        "Support you after arrival, including residence renewals",
+      ],
+      cta: "Request a Free Consultation",
+      image: asset("/assets/dest-portugal.jpg"),
+    },
   ],
   ar: [
     {
@@ -252,6 +277,31 @@ export const countryDetailPages: Record<Lang, CountryDetailPage[]> = {
       ],
       cta: "اطلب استشارة مجانية",
       image: asset("/assets/dest-macedonia.jpg"),
+    },
+    {
+      slug: "portugal-residency",
+      country: "البرتغال",
+      label: "الإقامة في البرتغال",
+      seoTitle: "الإقامة والجولدن فيزا في البرتغال | AL BALQAN",
+      metaDescription:
+        "استكشف مسارات الإقامة في البرتغال — الجولدن فيزا وتأشيرة D7 للدخل السلبي وتأشيرة D8 للعمل عن بُعد. يجهّز AL BALQAN طلبك ويتابعه من الإمارات.",
+      h1: "طريقك إلى الإقامة في البرتغال",
+      intro:
+        "تبقى البرتغال من أكثر وجهات الإقامة في أوروبا طلبًا، بمسارات للمستثمرين والمهنيين عن بُعد والعائلات، وسط جودة حياة عالية وطريق واضح نحو الاستقرار طويل الأمد. يرشدك AL BALQAN من الاستشارة الأولى حتى الموافقة النهائية.",
+      whoItSuits: [
+        "المستثمرون المستوفون لشروط الصناديق أو تحويلات رأس المال",
+        "العاملون عن بُعد ورقميون عالميون",
+        "المتقاعدون وحاملو دخل سلبي مستقر",
+        "العائلات الباحثة عن قاعدة أوروبية ومدارس",
+      ],
+      howWeHelp: [
+        "نقيّد أهليةك ونقترح المسار الأنسب — الجولدن فيزا أو D7 أو D8",
+        "نجهّز مستنداتك وأدلة مركزك المالي ونراجعها",
+        "نقدّم طلبك ونتابعه مع السلطات",
+        "ندعمك بعد الوصول بما في ذلك تجديد الإقامة",
+      ],
+      cta: "اطلب استشارة مجانية",
+      image: asset("/assets/dest-portugal.jpg"),
     },
   ],
 };

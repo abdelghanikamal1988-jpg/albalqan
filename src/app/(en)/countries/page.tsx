@@ -14,10 +14,10 @@ import { alternatesFor } from "@/lib/seo";
 export const metadata: Metadata = {
   title: {
     absolute:
-      "Balkan Countries We Serve | Albania, Kosovo, Serbia, Montenegro, North Macedonia",
+      "Countries We Serve | Albania, Kosovo, Serbia, Montenegro, North Macedonia, Portugal",
   },
   description:
-    "Explore residency, visa, and business opportunities in Albania, Kosovo, Serbia, Montenegro, and North Macedonia with AL BALQAN.",
+    "Explore residency, visa, and business opportunities in Albania, Kosovo, Serbia, Montenegro, North Macedonia, and Portugal with AL BALQAN.",
   alternates: alternatesFor("/countries", "en"),
 };
 
@@ -26,8 +26,8 @@ export default function CountriesPage() {
     <PageShell>
       <PageHero
         label="Destinations"
-        title="Five countries. One team that knows them."
-        text="Each Balkan country offers a different mix of opportunity, lifestyle, and process. We help you choose the one that fits your goals."
+        title="Six countries. One team that knows them."
+        text="Each destination offers a different mix of opportunity, lifestyle, and process. We help you choose the one that fits your goals."
         image="/assets/dest-serbia.jpg"
       />
 

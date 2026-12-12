@@ -8,17 +8,17 @@ import { alternatesFor } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "About AL BALQAN | Balkan Visa & Residency Advisory from the UAE",
+    absolute: "About AL BALQAN | European Visa & Residency Advisory from the UAE",
   },
   description:
-    "A UAE-based advisory with 20+ years of team experience guiding individuals, families, and investors toward visas, residency, and business setup across five Balkan countries.",
+    "A UAE-based advisory with 20+ years of team experience guiding individuals, families, and investors toward visas, residency, and business setup across six corridor countries in Europe.",
   alternates: alternatesFor("/about", "en"),
 };
 
 const whatWeDo = [
   {
     title: "Tourist visas",
-    text: "For selected Balkan destinations.",
+    text: "For selected destinations in Europe.",
   },
   {
     title: "Work contracts and residency",
@@ -30,7 +30,7 @@ const whatWeDo = [
   },
   {
     title: "Company formation",
-    text: "In the five countries we serve.",
+    text: "In the six countries we serve.",
   },
   {
     title: "Family residency",
@@ -72,7 +72,7 @@ const values = [
   },
   {
     title: "Focus.",
-    text: "Five countries, studied closely, rather than a long list of destinations.",
+    text: "Six countries, studied closely, rather than a long list of destinations.",
   },
 ];
 
@@ -81,8 +81,8 @@ export default function AboutPage() {
     <PageShell>
       <PageHero
         label="About Us"
-        title="A trusted bridge between the UAE and the Balkans."
-        text="AL BALQAN Tourism & Visa Services guides individuals, families, and investors through visas, residency, and company formation across five Balkan countries."
+        title="A trusted bridge between the UAE and Europe."
+        text="AL BALQAN Tourism & Visa Services guides individuals, families, and investors through visas, residency, and company formation across six corridor countries in Europe."
         image="/assets/hero-sasun.png"
       />
 
@@ -95,14 +95,15 @@ export default function AboutPage() {
               <p className="text-[14px] font-light leading-[1.85] text-ash">
                 AL BALQAN Tourism &amp; Visa Services is a UAE-based advisory
                 company, licensed in 2026 (License No. 139681), specializing
-                exclusively in the Balkan region.
+                exclusively in visa and residency corridors between the UAE and
+                Europe.
               </p>
             </Reveal>
             <Reveal delay={120}>
               <p className="text-[14px] font-light leading-[1.85] text-ash">
                 Our team brings more than 20 years of combined experience in
                 visa procedures, residency pathways, and cross-border business
-                setup. We chose to focus on five countries rather than the whole
+                setup. We chose to focus on six countries rather than the whole
                 world, because depth of knowledge matters more than breadth of
                 promises.
               </p>

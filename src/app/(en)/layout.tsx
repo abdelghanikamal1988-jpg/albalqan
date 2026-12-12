@@ -28,7 +28,7 @@ const jsonLd = {
   logo: "https://albalqan.com/assets/logo-header.svg",
   image: "https://albalqan.com/assets/hero-sasun.png",
   description:
-    "Premier cross-border sovereign mobility, golden residency, and executive consular services connecting the United Arab Emirates with Balkan corridor opportunities.",
+    "Premier cross-border sovereign mobility, golden residency, and executive consular services connecting the United Arab Emirates with European corridor opportunities.",
   telephone: "+971 6 749 4905",
   email: "info@albalqan.com",
   address: {
@@ -38,7 +38,7 @@ const jsonLd = {
     addressLocality: "Ajman",
     addressCountry: "AE",
   },
-  areaServed: ["Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia"],
+  areaServed: ["Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia", "Portugal"],
   openingHours: "Su-Th 09:00-18:00",
 };
 
@@ -49,11 +49,12 @@ export const metadata: Metadata = {
     template: "%s — AL BALQAN",
   },
   description:
-    "Premier cross-border sovereign mobility, golden residency, and executive consular services connecting the United Arab Emirates with Balkan corridor opportunities.",
+    "Premier cross-border sovereign mobility, golden residency, and executive consular services connecting the United Arab Emirates with European corridor opportunities.",
   keywords: [
     "visa services",
     "golden residency",
     "Balkan residency",
+    "Portugal residency",
     "Serbia golden visa",
     "sovereign mobility",
     "Dubai immigration consultancy",
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
     siteName: "AL BALQAN Tourism & Visa Services",
     title: "AL BALQAN — Tourism & Visa Services",
     description:
-      "Sovereign mobility, golden residency, and executive consular services connecting the UAE with Balkan corridor opportunities.",
+      "Sovereign mobility, golden residency, and executive consular services connecting the UAE with European corridor opportunities.",
     images: [
       {
         url: asset("/assets/hero-sasun.png"),
@@ -81,7 +82,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "AL BALQAN — Tourism & Visa Services",
     description:
-      "Sovereign mobility, golden residency, and executive consular services connecting the UAE with Balkan corridor opportunities.",
+      "Sovereign mobility, golden residency, and executive consular services connecting the UAE with European corridor opportunities.",
     images: [asset("/assets/hero-sasun.png")],
   },
   robots: { index: true, follow: true },

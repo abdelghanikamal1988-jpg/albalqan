@@ -10,7 +10,7 @@ import { alternatesFor } from "@/lib/seo";
 export const metadata: Metadata = {
   title: { absolute: "Contact AL BALQAN | Request a Consultation" },
   description:
-    "Speak with AL BALQAN about visas, residency, and company formation in the Balkans. Confidential consultation from our UAE office.",
+    "Speak with AL BALQAN about visas, residency, and company formation across Europe. Confidential consultation from our UAE office.",
   alternates: alternatesFor("/contact", "en"),
 };
 

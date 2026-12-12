@@ -11,7 +11,7 @@ import { alternatesFor } from "@/lib/seo";
 export const metadata: Metadata = {
   title: { absolute: "تواصل مع AL BALQAN | اطلب استشارة" },
   description:
-    "تحدث مع AL BALQAN حول التأشيرات والإقامة وتأسيس الشركات في البلقان. استشارة سرية من مكتبنا في الإمارات.",
+    "تحدث مع AL BALQAN حول التأشيرات والإقامة وتأسيس الشركات في أوروبا. استشارة سرية من مكتبنا في الإمارات.",
   alternates: alternatesFor("/contact", "ar"),
 };
 

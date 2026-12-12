@@ -15,10 +15,11 @@ import { alternatesFor } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "دول البلقان التي نخدمها | ألبانيا، كوسوفو، صربيا، الجبل الأسود، مقدونيا الشمالية",
+    absolute:
+      "الدول التي نخدمها | ألبانيا، كوسوفو، صربيا، الجبل الأسود، مقدونيا الشمالية، البرتغال",
   },
   description:
-    "استكشف فرص الإقامة والتأشيرات والأعمال في ألبانيا وكوسوفو وصربيا والجبل الأسود ومقدونيا الشمالية مع AL BALQAN.",
+    "استكشف فرص الإقامة والتأشيرات والأعمال في ألبانيا وكوسوفو وصربيا والجبل الأسود ومقدونيا الشمالية والبرتغال مع AL BALQAN.",
   alternates: alternatesFor("/countries", "ar"),
 };
 
@@ -29,15 +30,15 @@ export default function CountriesPageAr() {
     <PageShell>
       <PageHero
         label="الوجهات"
-        title="خمس دول. فريق واحد يعرفها جيدًا."
-        text="لكل دولة بلقانية مزيج مختلف من الفرص ونمط الحياة والإجراءات. نساعدك على اختيار ما يناسب أهدافك."
+        title="ست دول. فريق واحد يعرفها جيدًا."
+        text="لكل وجهة مزيج مختلف من الفرص ونمط الحياة والإجراءات. نساعدك على اختيار ما يناسب أهدافك."
         image="/assets/dest-serbia.jpg"
       />
 
       <section className="bg-white px-5 py-24 md:px-10 md:py-32">
         <div className="mx-auto max-w-[1440px]">
           <SectionHeading
-            label="برامج دول البلقان"
+            label="برامج دول الممر"
             title="أين نفتح الأبواب."
           />
 

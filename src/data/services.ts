@@ -56,12 +56,12 @@ export const serviceDetailPages: Record<Lang, ServiceDetailPage[]> = {
       label: "Investor Residency",
       seoTitle: "Investor Residency in the Balkans | AL BALQAN",
       metaDescription:
-        "Compare investor residency options across five Balkan countries. AL BALQAN explains the requirements and follows your application.",
+        "Compare investor residency options across six corridor countries. AL BALQAN explains the requirements and follows your application.",
       h1: "Residency Linked to Your Investment",
       intro:
         "Investment-based residency can give you and your family a legal base in the Balkans. We explain the options clearly and help you choose with confidence.",
       whatWeDo: [
-        "Compare investor programs across our five countries",
+        "Compare investor programs across our six countries",
         "Explain the requirements in simple terms",
         "Coordinate the legal and administrative steps",
         "Follow your application until a decision is issued",
@@ -148,12 +148,12 @@ export const serviceDetailPages: Record<Lang, ServiceDetailPage[]> = {
       label: "إقامة المستثمر",
       seoTitle: "إقامة المستثمر في البلقان | AL BALQAN",
       metaDescription:
-        "قارن بين خيارات إقامة المستثمرين في خمس دول بلقانية. يشرح AL BALQAN المتطلبات ويتبع طلبك.",
+        "قارن بين خيارات إقامة المستثمرين في ست دول من دول الممر. يشرح AL BALQAN المتطلبات ويتبع طلبك.",
       h1: "إقامة مرتبطة باستثمارك",
       intro:
         "الإقامة القائمة على الاستثمار تمنحك أنت وعائلتك قاعدة قانونية في البلقان. نشرح الخيارات بوضوح ونساعدك على الاختيار بثقة.",
       whatWeDo: [
-        "نقارن برامج المستثمرين في دولنا الخمس",
+        "نقارن برامج المستثمرين في دولنا الست",
         "نشرح المتطلبات بأسلوب مبسّط",
         "نتولى تنسيق الخطوات القانونية والإدارية",
         "نتتبع طلبك حتى صدور القرار",

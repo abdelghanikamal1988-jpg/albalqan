@@ -81,7 +81,7 @@ export const heroSlides: Record<Lang, HeroSlide[]> = {
       tag: "Service 02 · Long Stay",
       title: "Resident Visa.",
       subtitle:
-        "Renewable residency permits for you and your family — documented, compliant and managed through every renewal cycle across all five corridor countries.",
+        "Renewable residency permits for you and your family — documented, compliant and managed through every renewal cycle across all six corridor countries.",
     },
     {
       image: asset("/assets/dest-serbia.jpg"),
@@ -104,7 +104,7 @@ export const heroSlides: Record<Lang, HeroSlide[]> = {
       tag: "الخدمة 02 · إقامة طويلة",
       title: "تأشيرة إقامة.",
       subtitle:
-        "تصاريح إقامة قابلة للتجديد لك ولعائلتك — موثقة ومتوافقة مع الأنظمة، وتُدار في كل دورة تجديد عبر دول البلقان الخمس.",
+        "تصاريح إقامة قابلة للتجديد لك ولعائلتك — موثقة ومتوافقة مع الأنظمة، وتُدار في كل دورة تجديد عبر دول الممر الست.",
     },
     {
       image: asset("/assets/dest-serbia.jpg"),
@@ -161,6 +161,13 @@ export const destinations: Record<Lang, Destination[]> = {
       text: "A strategic crossroads linking Western Europe with the wider Balkans, distinguished by its low cost of doing business, expanding free trade zones, and candidate status for EU membership. North Macedonia is an increasingly attractive base for company formation and long-term investment.",
       suited: "Business owners focused on cost efficiency and regional trade.",
     },
+    {
+      name: "Portugal",
+      tagline: "The Atlantic front door.",
+      image: asset("/assets/dest-portugal.jpg"),
+      text: "A stable Western European economy with one of the continent's most flexible residency toolkits — the investor-focused Golden Visa, the D7 passive-income visa, and the D8 digital nomad visa — paired with a high quality of life, English widely spoken, and a clear route to long-term settlement.",
+      suited: "Investors, remote professionals, and families seeking a European base.",
+    },
   ],
   ar: [
     {
@@ -197,6 +204,13 @@ export const destinations: Record<Lang, Destination[]> = {
       image: asset("/assets/dest-macedonia.jpg"),
       text: "تقاطع استراتيجي يربط أوروبا الغربية بباقي دول البلقان، يتميز بانخفاض تكاليف ممارسة الأعمال ومناطق التجارة الحرة المتسعة وصفة المرشحية للانضمام إلى الاتحاد الأوروبي. وتزداد مقدونيا الشمالية جاذبية كقاعدة لتأسيس الشركات والاستثمار طويل الأمد.",
       suited: "أصحاب الشركات المهتمون بكفاءة التكلفة والتجارة الإقليمية.",
+    },
+    {
+      name: "البرتغال",
+      tagline: "البوابة الأطلسية.",
+      image: asset("/assets/dest-portugal.jpg"),
+      text: "اقتصاد أوروبي مستقر يملك من أكثر أدوات الإقامة مرونة في القارة — الجولدن فيزا للمستثمرين وتأشيرة D7 للدخل السلبي وتأشيرة D8 للعمل عن بُعد — إلى جانب جودة حياة عالية وانتشار واسع للإنجليزية وطريق واضح نحو الاستقرار طويل الأمد.",
+      suited: "المستثمرون والمهنيون عن بُعد والعائلات الباحثون عن قاعدة أوروبية.",
     },
   ],
 };
@@ -295,8 +309,8 @@ const whyCardsEn: WhyCard[] = [
   },
   {
     id: "balkan",
-    title: "Balkan-Focused Expertise",
-    text: "Hyper-specialized focus exclusively on the 5 Balkan states rather than diluted, generic worldwide offerings.",
+    title: "Corridor-Focused Expertise",
+    text: "Hyper-specialized focus exclusively on the six corridor states rather than diluted, generic worldwide offerings.",
     icon: asset("/assets/icon-balkan-focused-expertise.png"),
     wide: true,
     span: "md:col-span-6",
@@ -346,8 +360,8 @@ const whyCardsAr: WhyCard[] = [
   },
   {
     id: "balkan",
-    title: "تخصص مركّز على البلقان",
-    text: "تركيز دقيق وحصري على دول البلقان الخمس فقط، لا على عروض عامة متناثرة حول العالم.",
+    title: "تخصص مركّز على دول الممر",
+    text: "تركيز دقيق وحصري على دول الممر الست فقط، لا على عروض عامة متناثرة حول العالم.",
     icon: asset("/assets/icon-balkan-focused-expertise.png"),
     wide: true,
     span: "md:col-span-6",
@@ -423,8 +437,8 @@ export const consultationSteps: Record<Lang, ConsultationStep[]> = {
 };
 
 export const countries: Record<Lang, string[]> = {
-  en: ["Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia"],
-  ar: ["ألبانيا", "كوسوفو", "الجبل الأسود", "مقدونيا الشمالية", "صربيا"],
+  en: ["Albania", "Kosovo", "Montenegro", "North Macedonia", "Serbia", "Portugal"],
+  ar: ["ألبانيا", "كوسوفو", "الجبل الأسود", "مقدونيا الشمالية", "صربيا", "البرتغال"],
 };
 
 export const serviceTypes: Record<Lang, string[]> = {
@@ -458,6 +472,7 @@ export const topicPrefill: Record<
     "serbia-golden-visa": { country: "Serbia" },
     "montenegro-corporate": { country: "Montenegro" },
     "north-macedonia-pathway": { country: "North Macedonia" },
+    "portugal-residency": { country: "Portugal" },
     "tourist-visa": { service: "Tourist Visa" },
     "work-contracts-residency": { service: "Work Contracts & Residency" },
     "investor-residency": { service: "Investor Residency" },
@@ -470,6 +485,7 @@ export const topicPrefill: Record<
     "serbia-golden-visa": { country: "صربيا" },
     "montenegro-corporate": { country: "الجبل الأسود" },
     "north-macedonia-pathway": { country: "مقدونيا الشمالية" },
+    "portugal-residency": { country: "البرتغال" },
     "tourist-visa": { service: "تأشيرة سياحية" },
     "work-contracts-residency": { service: "عقود العمل والإقامة" },
     "investor-residency": { service: "إقامة المستثمر" },
@@ -492,7 +508,7 @@ export const faqs: Record<Lang, FaqItem[]> = {
     },
     {
       q: "What minimum investment is necessary to qualify for European Balkan Investor Residency?",
-      a: "Thresholds differ significantly between the five corridors and are subject to regulatory change. We assess your profile against current programmes and present only the pathways where your capital allocation qualifies.",
+      a: "Thresholds differ significantly between the six corridors and are subject to regulatory change. We assess your profile against current programmes and present only the pathways where your capital allocation qualifies.",
     },
     {
       q: "Which family members can be included in a single residency application?",
@@ -514,7 +530,7 @@ export const faqs: Record<Lang, FaqItem[]> = {
     },
     {
       q: "ما الحد الأدنى للاستثمار المطلوب للتأهل لإقامة المستثمر في دول البلقان الأوروبية؟",
-      a: "تختلف الحدود بشكل كبير بين دول البلقان الخمس وتخضع للتغييرات التنظيمية. نقيّم ملفك وفق البرامج الحالية، ولا نعرض إلا المسارات التي تفي فيها أموالك بالحد المطلوب.",
+      a: "تختلف الحدود بشكل كبير بين دول الممر الست وتخضع للتغييرات التنظيمية. نقيّم ملفك وفق البرامج الحالية، ولا نعرض إلا المسارات التي تفي فيها أموالك بالحد المطلوب.",
     },
     {
       q: "أي أفراد العائلة يمكن إدراجهم في طلب إقامة واحد؟",
@@ -576,6 +592,7 @@ export const footerColumns: Record<Lang, FooterColumn[]> = {
           label: "North Macedonia Pathway",
           href: "/countries/north-macedonia-pathway",
         },
+        { label: "Portugal Residency", href: "/countries/portugal-residency" },
       ],
     },
     {
@@ -591,13 +608,14 @@ export const footerColumns: Record<Lang, FooterColumn[]> = {
   ],
   ar: [
     {
-      title: "برامج دول البلقان",
+      title: "برامج دول الممر",
       items: [
         { label: "إقامة ألبانيا", href: "/countries/albania-residency" },
         { label: "الاستثمار في كوسوفو", href: "/countries/kosovo-investment" },
         { label: "الإقامة الذهبية لصربيا", href: "/countries/serbia-golden-visa" },
         { label: "الشركات في الجبل الأسود", href: "/countries/montenegro-corporate" },
         { label: "مسار مقدونيا الشمالية", href: "/countries/north-macedonia-pathway" },
+        { label: "الإقامة في البرتغال", href: "/countries/portugal-residency" },
       ],
     },
     {
@@ -652,13 +670,13 @@ export type Stat = { value: number; suffix: string; label: string };
 export const stats: Record<Lang, Stat[]> = {
   en: [
     { value: 20, suffix: "+", label: "Years Combined Experience" },
-    { value: 5, suffix: "", label: "Balkan Corridor Countries" },
+    { value: 6, suffix: "", label: "Corridor Countries" },
     { value: 600, suffix: "+", label: "Files Managed" },
     { value: 24, suffix: "h", label: "First Response Time" },
   ],
   ar: [
     { value: 20, suffix: "+", label: "سنوات خبرة مجتمعة" },
-    { value: 5, suffix: "", label: "دول البلقان الخمس" },
+    { value: 6, suffix: "", label: "دول الممر" },
     { value: 600, suffix: "+", label: "ملف تمت إدارته" },
     { value: 24, suffix: "h", label: "زمن أول رد" },
   ],
