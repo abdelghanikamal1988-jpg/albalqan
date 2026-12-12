@@ -78,11 +78,46 @@ function easeStage(p: number) {
   );
 }
 
+// The three copy lines of one stage — rendered twice during a change:
+// once inside the incoming layer (hero-in) and once, aria-hidden, inside
+// the outgoing .hero-leaving layer (hero-out). The inline delays are the
+// shared stagger for both directions.
+function SlideBody({ slide }: { slide: (typeof heroSlides)["en"][number] }) {
+  return (
+    <>
+      <p
+        className="hero-anim text-[11px] font-medium uppercase tracking-[0.4em] text-white/70"
+        style={{ animationDelay: "0ms" }}
+      >
+        {slide.tag}
+      </p>
+
+      <h1
+        className="hero-anim mt-5 font-display text-[38px] leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-[76px]"
+        style={{ animationDelay: "120ms" }}
+      >
+        {slide.title}
+      </h1>
+
+      <p
+        className="hero-anim mt-6 max-w-[520px] text-[13px] font-light leading-relaxed text-white/75 md:text-[14px]"
+        style={{ animationDelay: "260ms" }}
+      >
+        {slide.subtitle}
+      </p>
+    </>
+  );
+}
+
 export default function Hero() {
   const lang = useLang();
   const slides = heroSlides[lang];
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
+  // the stage that just left — kept mounted for its exit animation
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const stageRef = useRef(0);
+  const leaveTimerRef = useRef<number | undefined>(undefined);
   const ref = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const visibleRef = useRef(true);
@@ -260,7 +295,19 @@ export default function Hero() {
         }
 
         const stage = Math.min(STAGES - 1, Math.floor(pe * STAGES));
-        setIndex((prev) => (prev === stage ? prev : stage));
+        if (stage !== stageRef.current) {
+          const old = stageRef.current;
+          stageRef.current = stage;
+          setIndex(stage);
+          // hold the outgoing copy mounted so it can play hero-out behind
+          // the incoming hero-in instead of vanishing on the spot
+          setLeaving(old);
+          window.clearTimeout(leaveTimerRef.current);
+          leaveTimerRef.current = window.setTimeout(
+            () => setLeaving(null),
+            750,
+          );
+        }
         // transform instead of width: width invalidated layout every frame,
         // which made the next geometry read force a full-page reflow
         const bar = barRef.current;
@@ -271,7 +318,10 @@ export default function Hero() {
       tick = requestAnimationFrame(loop);
     };
     tick = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(tick);
+      window.clearTimeout(leaveTimerRef.current);
+    };
   }, []);
 
   const goTo = (target: number) => {
@@ -338,38 +388,28 @@ export default function Hero() {
 
         {/* ghost index */}
         <span
+          key={index}
           aria-hidden
-          className="pointer-events-none absolute right-10 top-24 hidden select-none font-display text-[150px] leading-none text-white/[0.06] lg:block"
+          className="hero-ghost pointer-events-none absolute right-10 top-24 hidden select-none font-display text-[150px] leading-none text-white/[0.06] lg:block"
         >
           {pad(index)}
         </span>
 
         {/* content layer */}
         <div className="relative z-10 mx-auto flex h-full max-w-[1440px] items-center px-5 md:px-10">
-          <div
-            className={`max-w-[680px] will-change-transform ${ready ? `is-hero-ready hero-v${index}` : ""}`}
-            key={index}
-          >
-            <p
-              className="hero-anim text-[11px] font-medium uppercase tracking-[0.4em] text-white/70"
-              style={{ animationDelay: "0ms" }}
-            >
-              {slide.tag}
-            </p>
-
-            <h1
-              className="hero-anim mt-5 font-display text-[38px] leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-[76px]"
-              style={{ animationDelay: "120ms" }}
-            >
-              {slide.title}
-            </h1>
-
-            <p
-              className="hero-anim mt-6 max-w-[520px] text-[13px] font-light leading-relaxed text-white/75 md:text-[14px]"
-              style={{ animationDelay: "260ms" }}
-            >
-              {slide.subtitle}
-            </p>
+          <div className="relative max-w-[680px] will-change-transform">
+            {leaving !== null && (
+              <div
+                key={`out-${leaving}`}
+                aria-hidden
+                className="hero-leaving pointer-events-none absolute inset-x-0 top-0"
+              >
+                <SlideBody slide={slides[leaving]} />
+              </div>
+            )}
+            <div key={`in-${index}`} className={ready ? "is-hero-ready" : ""}>
+              <SlideBody slide={slide} />
+            </div>
           </div>
         </div>
 

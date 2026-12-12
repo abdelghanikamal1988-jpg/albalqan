@@ -222,16 +222,38 @@ body {
 
 /* ---------- hero ---------- */
 
-@keyframes hero-line {
+/* ---------- hero stage copy ---------- */
+/* Enter: every line rises from below a hard mask while un-blurring,
+   staggered tag → title → subtitle (1.05 s, expo out). Exit: the leaving
+   stage's own layer (.hero-leaving, rendered behind the incoming one)
+   drifts up and dissolves in 0.55 s — so a stage change reads as a
+   continuous push, never as a swap. */
+
+@keyframes hero-in {
   from {
     opacity: 0;
-    transform: translateY(46px);
+    transform: translateY(56px);
     clip-path: inset(0 0 100% 0);
+    filter: blur(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    clip-path: inset(0 0 -20% 0);
+    clip-path: inset(0 0 -30% 0);
+    filter: blur(0);
+  }
+}
+
+@keyframes hero-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-46px);
+    filter: blur(7px);
   }
 }
 
@@ -240,39 +262,28 @@ body {
 }
 
 .is-hero-ready .hero-anim {
-  animation: hero-line 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: hero-in 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes hero-focus {
+/* the outgoing layer keeps the same inline stagger (0/120/260 ms) */
+.hero-leaving .hero-anim {
+  animation: hero-out 0.55s cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+
+/* ghost index: re-keyed per stage so the big number swaps with motion */
+@keyframes hero-ghost {
   from {
     opacity: 0;
-    filter: blur(12px);
-    transform: translateY(14px);
+    transform: translateY(30px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0);
   }
 }
 
-.hero-v1 .hero-anim {
-  animation: hero-focus 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes hero-zoom {
-  from {
-    opacity: 0;
-    transform: scale(1.08);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.hero-v2 .hero-anim {
-  animation: hero-zoom 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.hero-ghost {
+  animation: hero-ghost 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* ---------- menu link description ---------- */
@@ -435,6 +446,8 @@ body {
   .intro-count,
   .intro-sub,
   .is-hero-ready .hero-anim,
+  .hero-leaving .hero-anim,
+  .hero-ghost,
   .dest-copy,
   .dest-anim-a,
   .dest-anim-b,
@@ -446,6 +459,11 @@ body {
 
   .hero-anim {
     opacity: 1;
+  }
+
+  /* the outgoing layer only exists to animate — never show it static */
+  .hero-leaving {
+    display: none;
   }
 
   .kenburns {
