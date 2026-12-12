@@ -21,8 +21,8 @@ const STAGES = heroSlides.en.length;
 // once buffered, playhead lag p90 21 px at 500 px/s and 69 px at a
 // 1430 px/s flick — finer than the image pipeline's 27-90 px — for 4.75 MB
 // instead of 7 MB, with no CPU decode budget to miss. (At the original
-// 120vh pace; the scrub now runs at 240vh per stage with a per-stage
-// ease-in-out — see easeStage below.) The still poster
+// 120vh pace; the scrub now runs at 240vh per stage with a continuous
+// breathing speed curve — see easeStage below.) The still poster
 // underneath paints instantly (it is the LCP image) and doubles as the
 // fallback if the video never loads.
 const VIDEO = "/assets/hero-scrub.mp4";
@@ -56,18 +56,26 @@ function scrubDist(vh: number) {
   return (STAGES - 1) * 2.4 * vh;
 }
 
-// Per-stage ease-in-out (cubic): every scene starts slow, moves quickly
-// through the middle of its transition and settles gently into the next —
-// the "more dynamic" feel asked for. The same curve drives the playhead,
-// the stage index and the progress bar so picture and text always agree;
-// stage boundaries map to stage boundaries, so goTo()'s mid-stage targets
-// still land mid-scene.
+// Dynamic but continuous: the playhead "breathes" — it accelerates through
+// the middle of every scene and eases off towards the stage boundaries
+// without ever stopping there. The first version was a true ease-in-out,
+// whose velocity hits zero at each boundary; that read as the video
+// "cutting" (user feedback), so the curve is now speed-modulated instead:
+//   speed(p) = 1 - A·cos(2π·STAGES·p)   → integrated,
+//   pe = p - A·sin(2π·STAGES·p) / (2π·STAGES)
+// A < 1 keeps the derivative strictly positive (0.4× to 1.6× average
+// speed), stage boundaries still map to stage boundaries so the nav
+// buttons' mid-stage targets land mid-scene, and mid-stage points are
+// unchanged.
+const EASE_AMPLITUDE = 0.6;
+
 function easeStage(p: number) {
-  const n = Math.min(Math.max(p, 0), 1) * STAGES;
-  const i = Math.floor(n);
-  const t = n - i;
-  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  return Math.min((i + e) / STAGES, 1);
+  const x = Math.min(Math.max(p, 0), 1);
+  return (
+    x -
+    (EASE_AMPLITUDE / (2 * Math.PI * STAGES)) *
+      Math.sin(2 * Math.PI * STAGES * x)
+  );
 }
 
 export default function Hero() {
